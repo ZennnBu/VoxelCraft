@@ -23,6 +23,10 @@ func configure(target_world, target_player, _mode: String) -> void:
 	world = target_world
 	player = target_player
 	rng.seed = int(world.world_seed) + 44091
+	for crop_pos in world.edits:
+		var crop_id := int(world.edits[crop_pos])
+		if crop_id == 41 or crop_id == 42:
+			crop_timers[crop_pos] = 0.0
 	for index in range(5):
 		_spawn_creature(index >= 3)
 
