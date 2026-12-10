@@ -94,6 +94,8 @@ func _create_world_menu() -> void:
 	dimension_picker.name = "DimensionPicker"
 	dimension_picker.add_item("Overworld")
 	dimension_picker.add_item("Hell")
+	dimension_picker.add_item("Skyreach")
+	dimension_picker.add_item("Deepwild")
 	box.add_child(dimension_picker)
 	var mode_label := Label.new()
 	mode_label.text = "Game mode"
