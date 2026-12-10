@@ -428,7 +428,24 @@ func _server_broadcast_stats(peer_id: int, stats: Dictionary) -> void:
 		_receive_player_stats(peer_id, stats)
 
 func _valid_stats(stats: Dictionary) -> bool:
-	return stats.has("health") and stats.has("hunger") and stats.has("inventory") and (stats["inventory"] is Array) and stats["inventory"].size() == 14
+	if not stats.has("health") or not stats.has("hunger") or not stats.has("inventory") or not stats.has("resonance"):
+		return false
+	if not (stats["inventory"] is Array) or stats["inventory"].size() != 19:
+		return false
+	for key in ["health", "hunger", "resonance"]:
+		var value = stats[key]
+		if not (value is int or value is float) or not is_finite(float(value)):
+			return false
+	if float(stats["health"]) < 0.0 or float(stats["health"]) > 20.0:
+		return false
+	if float(stats["hunger"]) < 0.0 or float(stats["hunger"]) > 20.0:
+		return false
+	if int(stats["resonance"]) < 0 or int(stats["resonance"]) > 1000000:
+		return false
+	for count in stats["inventory"]:
+		if not (count is int or count is float) or not is_finite(float(count)) or float(count) < 0.0 or float(count) > 1000000.0:
+			return false
+	return true
 
 func _receive_player_stats(peer_id: int, stats: Dictionary) -> void:
 	if peer_id == multiplayer.get_unique_id():
