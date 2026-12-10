@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name VoxelHud
 
 var status_label: Label
+var resonance_label: Label
 var crosshair: Label
 var player
 var mobile_root: Control
@@ -32,10 +33,22 @@ func _ready() -> void:
 	status_label.add_theme_constant_override("shadow_offset_x", 2)
 	status_label.add_theme_constant_override("shadow_offset_y", 2)
 	root.add_child(status_label)
+	resonance_label = Label.new()
+	resonance_label.position = Vector2(16, 39)
+	resonance_label.add_theme_font_size_override("font_size", 14)
+	resonance_label.add_theme_color_override("font_color", Color(0.35, 0.95, 1.0))
+	resonance_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	resonance_label.add_theme_constant_override("shadow_offset_x", 2)
+	resonance_label.add_theme_constant_override("shadow_offset_y", 2)
+	root.add_child(resonance_label)
 	_create_mobile_controls(root)
 
 func set_player(value: Node) -> void:
 	player = value
+
+func _process(_delta: float) -> void:
+	if player != null and resonance_label != null:
+		resonance_label.text = "Resonance Shards: %d" % int(player.resonance_shards)
 
 func set_status(value: String) -> void:
 	if status_label:
