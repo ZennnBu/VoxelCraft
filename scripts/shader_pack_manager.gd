@@ -1,9 +1,9 @@
 extends RefCounted
 class_name VoxelShaderPackManager
 
-## Loads local Godot shader resources from user://shader_packs.
-## Shader resources are compiled on demand and can be assigned to compatible materials.
+## Discovers built-in and user Godot shader files and compiles them on demand.
 const SHADER_ROOT := "user://shader_packs"
+const BUILTIN_ROOT := "res://shader_packs"
 var shader_files: Dictionary = {}
 var errors: Array[String] = []
 
@@ -11,9 +11,10 @@ func scan() -> void:
 	shader_files.clear()
 	errors.clear()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHADER_ROOT))
-	_scan_directory(SHADER_ROOT)
+	_scan_directory(BUILTIN_ROOT, BUILTIN_ROOT)
+	_scan_directory(SHADER_ROOT, SHADER_ROOT)
 
-func _scan_directory(path: String) -> void:
+func _scan_directory(path: String, root: String) -> void:
 	var directory := DirAccess.open(path)
 	if directory == null:
 		return
@@ -23,9 +24,9 @@ func _scan_directory(path: String) -> void:
 		var child := path.path_join(entry)
 		if directory.current_is_dir():
 			if not entry.begins_with("."):
-				_scan_directory(child)
+				_scan_directory(child, root)
 		elif entry.get_extension().to_lower() == "gdshader":
-			var shader_id := child.trim_prefix(SHADER_ROOT + "/").get_basename()
+			var shader_id := child.trim_prefix(root + "/").get_basename()
 			shader_files[shader_id] = child
 		entry = directory.get_next()
 	directory.list_dir_end()
@@ -34,10 +35,18 @@ func load_shader(shader_id: String) -> Shader:
 	if not shader_files.has(shader_id):
 		errors.append("Shader not found: " + shader_id)
 		return null
-	var absolute_path := ProjectSettings.globalize_path(shader_files[shader_id])
-	var shader := ResourceLoader.load(absolute_path, "Shader", ResourceLoader.CACHE_MODE_REPLACE) as Shader
+	var shader_path := str(shader_files[shader_id])
+	var shader := Shader.new()
+	if shader_path.begins_with("res://"):
+		shader = load(shader_path) as Shader
+	else:
+		var source := FileAccess.get_file_as_string(shader_path)
+		if source.is_empty():
+			errors.append("Shader file is empty or unreadable: " + shader_id)
+			return null
+		shader.code = source
 	if shader == null:
-		errors.append("Shader failed to compile: " + shader_id)
+		errors.append("Shader failed to load: " + shader_id)
 	return shader
 
 func create_material(shader_id: String) -> ShaderMaterial:
