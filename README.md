@@ -14,7 +14,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and a starter recipe data API.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
-- Settings window with saved graphics preset and look sensitivity.
+- Settings window with saved Performance/Balanced/Visual Range presets, adaptive chunk view distance (1/2/3 chunks), 45/60/90 FPS caps, and saved look sensitivity. Mobile-friendly rendering defaults disable 3D MSAA and screen-space AA.
 - Early ENet multiplayer foundation: host/join UI, up to 8 players, custom player names, remote avatars, bounded movement-data validation, shared world metadata, synchronized block edits with server-side reach checks and per-player rate limits, batched edit snapshots for late joiners, chat, and periodic player health/hunger/inventory-stat snapshots.
 
 ## Multiplayer prototype
