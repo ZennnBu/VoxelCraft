@@ -273,9 +273,8 @@ func _receive_world_edit_batch(rows: Array, is_last: bool) -> void:
 	for row in rows:
 		if row is Dictionary:
 			pending_edit_rows.append(row)
-	if is_last:
-		if local_player != null and local_player.get("voxel_world") != null:
-			local_player.voxel_world.apply_network_edit_snapshot(pending_edit_rows)
+	if is_last and local_player != null and local_player.get("voxel_world") != null:
+		local_player.voxel_world.apply_network_edit_snapshot(pending_edit_rows)
 		pending_edit_rows.clear()
 
 func _apply_world_info(info: Dictionary) -> void:
