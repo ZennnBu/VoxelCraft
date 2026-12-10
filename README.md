@@ -63,3 +63,10 @@ Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks f
 GitHub Actions imports and validates the Godot project and uploads a source artifact. Platform export pipelines will be completed after export templates and platform configuration are verified.
 
 Only use original or properly licensed assets. Never commit private signing keys or passwords.
+
+
+### Recent survival expansion
+- Farming prototype: till grass/forest ground with `T`, craft seed bundles, plant with `P`, wait for crop stages to grow, then break mature crops to collect food and a seed.
+- Seed bundle recipe: 1 food + 1 plank -> 4 seeds. Field armor recipe: 5 stone + 3 planks -> 1 armor. Press `U` to equip/unequip field armor; equipped armor reduces incoming damage.
+- Rare deterministic timber cottages can generate in Plains and Forest biomes. Village generation is currently decorative and has no NPCs or interiors.
+- Mobile HUD includes TILL, PLANT and ARMOR actions.
