@@ -73,7 +73,7 @@ func _create_death_panel(root: Control) -> void:
 
 func _respawn() -> void:
 	if player != null and player.game_mode != "Hardcore":
-		player.respawn(Vector3(8, 30, 8))
+		player.respawn(player.voxel_world.get_spawn_position())
 		death_panel.visible = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
