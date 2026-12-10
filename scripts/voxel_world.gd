@@ -262,31 +262,53 @@ func _rebuild_chunk(key: Vector3i) -> void:
 	chunks.erase(key)
 	_build_chunk(key)
 
+func _chunk_data_index(x: int, y: int, z: int) -> int:
+	return x * CHUNK_SIZE * CHUNK_SIZE + y * CHUNK_SIZE + z
+
+
 func _build_chunk(key: Vector3i) -> void:
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
+	# Cache generated block IDs once so terrain noise is not recalculated
+	# repeatedly for every visible-face check.
+	var block_data := PackedInt32Array()
+	block_data.resize(CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE)
 	var origin := key * CHUNK_SIZE
 	for x in range(CHUNK_SIZE):
 		for y in range(CHUNK_SIZE):
 			for z in range(CHUNK_SIZE):
 				var world_pos := origin + Vector3i(x, y, z)
-				var block_id := get_block(world_pos)
+				block_data[_chunk_data_index(x, y, z)] = get_block(world_pos)
+
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for x in range(CHUNK_SIZE):
+		for y in range(CHUNK_SIZE):
+			for z in range(CHUNK_SIZE):
+				var block_id := block_data[_chunk_data_index(x, y, z)]
 				if block_id == 0:
 					continue
+				var world_pos := origin + Vector3i(x, y, z)
 				var color := _block_color(block_id)
 				for face in FACE_DATA:
 					var normal: Vector3i = face["n"]
-					if get_block(world_pos + normal) != 0:
+					var nx := x + normal.x
+					var ny := y + normal.y
+					var nz := z + normal.z
+					var neighbor_id := 0
+					if nx >= 0 and nx < CHUNK_SIZE and ny >= 0 and ny < CHUNK_SIZE and nz >= 0 and nz < CHUNK_SIZE:
+						neighbor_id = block_data[_chunk_data_index(nx, ny, nz)]
+					else:
+						neighbor_id = get_block(world_pos + normal)
+					if neighbor_id != 0:
 						continue
 					var face_vertices: Array = face["v"]
-					var start := vertices.size()
+					var vertex_start := vertices.size()
 					for corner in face_vertices:
 						vertices.append(Vector3(x, y, z) + corner)
 						normals.append(Vector3(normal))
 						colors.append(color)
-					indices.append_array(PackedInt32Array([start, start+1, start+2, start, start+2, start+3]))
+					indices.append_array(PackedInt32Array([vertex_start, vertex_start + 1, vertex_start + 2, vertex_start, vertex_start + 2, vertex_start + 3]))
 	if vertices.is_empty():
 		return
 	var arrays := []
