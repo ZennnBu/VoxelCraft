@@ -478,6 +478,12 @@ func _generated_feature_block(pos: Vector3i) -> int:
 					return 31
 			if abs(dx) <= 1 and abs(dz) <= 1 and dy == 0:
 				return 31
+			# Furnishings inside the cottage footprint: a compact table and bed.
+			if abs(dx) <= 1 and abs(dz) <= 1 and dy == 1:
+				if dx == 0 and dz == 0:
+					return 33
+				if dx == -1 and dz == 0:
+					return 34
 	return 0
 
 func _block_color(block_id: int) -> Color:
@@ -508,6 +514,8 @@ func _block_color(block_id: int) -> Color:
 		20: return Color(0.18, 0.48, 0.20)
 		31: return Color(0.62, 0.43, 0.25)
 		32: return Color(0.30, 0.18, 0.12)
+		33: return Color(0.42, 0.24, 0.12)
+		34: return Color(0.72, 0.28, 0.38)
 		40: return Color(0.30, 0.19, 0.12)
 		41: return Color(0.32, 0.72, 0.24)
 		42: return Color(0.22, 0.58, 0.18)
