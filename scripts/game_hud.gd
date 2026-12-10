@@ -102,6 +102,8 @@ func _process(_delta: float) -> void:
 	if player == null:
 		return
 	stats_label.text = "Health: %d/20    Hunger: %d/20" % [roundi(player.health), roundi(player.hunger)]
+	if not player.interaction_message.is_empty():
+		status_label.text = player.interaction_message
 	resonance_label.text = "Resonance Shards: %d" % int(player.resonance_shards)
 	var slots := PackedStringArray()
 	for i in range(player.HOTBAR_SIZE):
@@ -112,7 +114,7 @@ func _process(_delta: float) -> void:
 	var inventory_text := "Inventory: "
 	for i in range(player.inventory_ids.size()):
 		inventory_text += "%d×%d  " % [player.inventory_ids[i], player.inventory_counts[i]]
-	inventory_label.text = inventory_text + "\nT: Till soil | P: Plant seed | U: Equip armor | F: Eat"
+	inventory_label.text = inventory_text + "\nT: Till soil | P: Plant seed | U: Equip armor | V: Trade | F: Eat"
 	inventory_label.visible = false
 	if inventory_panel != null:
 		var panel_open := player.inventory_open or player.crafting_open
@@ -216,6 +218,7 @@ func _create_mobile_controls(root: Control) -> void:
 	_add_action_button(mobile_root, "TILL", Vector2(-450, -275), "till")
 	_add_action_button(mobile_root, "PLANT", Vector2(-450, -190), "plant")
 	_add_action_button(mobile_root, "ARMOR", Vector2(-450, -110), "armor")
+	_add_action_button(mobile_root, "TALK", Vector2(-540, -190), "talk")
 
 func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String) -> void:
 	var button := Button.new()
