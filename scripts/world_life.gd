@@ -43,7 +43,9 @@ func configure(target_world, target_player, _mode: String, saved_crop_growth: Ar
 	for row in saved_villagers:
 		if row is Dictionary:
 			_spawn_villager(row)
-	while villagers.size() < 2:
+	for attempt in range(4):
+		if villagers.size() >= 2:
+			break
 		_spawn_villager()
 
 func _process(delta: float) -> void:
