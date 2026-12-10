@@ -90,6 +90,7 @@ func _process(delta: float) -> void:
 		direction.y = 0.0
 		if direction.length() > 0.1:
 			_walk_actor(actor, direction, 0.65, delta)
+		villager["trade_cooldown"] = maxf(0.0, float(villager.get("trade_cooldown", 0.0)) - delta)
 		villagers[index] = villager
 
 func _walk_actor(actor: Node3D, direction: Vector3, speed: float, delta: float) -> void:
@@ -111,23 +112,46 @@ func _walk_actor(actor: Node3D, direction: Vector3, speed: float, delta: float) 
 func trade_with_villager() -> String:
 	if player == null:
 		return "No player available."
-	var nearest: Node3D = null
+	var nearest_index := -1
 	var nearest_distance := 4.5
-	for villager in villagers:
-		var actor: Node3D = villager.get("node")
+	for index in range(villagers.size()):
+		var actor: Node3D = villagers[index].get("node")
 		if actor == null or not is_instance_valid(actor):
 			continue
 		var distance := actor.global_position.distance_to(player.global_position)
 		if distance < nearest_distance:
-			nearest = actor
+			nearest_index = index
 			nearest_distance = distance
-	if nearest == null:
+	if nearest_index < 0:
 		return "No villager nearby. Get closer."
-	if not player.has_item(3, 3):
-		return "Villager trade: need 3 stone (item 3)."
-	player.remove_item(3, 3)
-	player.add_item(9, 2)
-	return "Trade complete: 3 stone exchanged for 2 food!"
+	var villager: Dictionary = villagers[nearest_index]
+	var cooldown := float(villager.get("trade_cooldown", 0.0))
+	if cooldown > 0.0:
+		return "This villager needs a rest: %d sec." % ceili(cooldown)
+	var role := str(villager.get("role", "Farmer"))
+	var cost_id := 34
+	var cost_amount := 2
+	var reward_id := 9
+	var reward_amount := 4
+	match role:
+		"Miner":
+			cost_id = 3
+			cost_amount = 4
+			reward_id = 8
+			reward_amount = 2
+		"Herbalist":
+			cost_id = 9
+			cost_amount = 2
+			reward_id = 34
+			reward_amount = 3
+	if not player.has_item(cost_id, cost_amount):
+		return "%s trade needs %d of item %d." % [role, cost_amount, cost_id]
+	if not player.remove_item(cost_id, cost_amount):
+		return "Trade could not be completed."
+	player.add_item(reward_id, reward_amount)
+	villager["trade_cooldown"] = 30.0
+	villagers[nearest_index] = villager
+	return "%s trade complete: received %d of item %d." % [role, reward_amount, reward_id]
 
 func _spawn_villager() -> void:
 	if world == null or player == null or villagers.size() >= 4:
@@ -142,8 +166,17 @@ func _spawn_villager() -> void:
 	var y := ground + 1
 	if ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18:
 		return
+	var roles := ["Farmer", "Miner", "Herbalist"]
+	var role := roles[rng.randi_range(0, roles.size() - 1)]
 	var actor := Node3D.new()
-	actor.name = "WayfarerVillager"
+	actor.name = "Wayfarer" + role
+	var nameplate := Label3D.new()
+	nameplate.text = role
+	nameplate.position.y = 2.25
+	nameplate.font_size = 30
+	nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	nameplate.modulate = Color(0.75, 1.0, 0.82)
+	actor.add_child(nameplate)
 	var body := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.38
@@ -151,7 +184,13 @@ func _spawn_villager() -> void:
 	body.mesh = mesh
 	body.position.y = 0.78
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.78, 0.62, 0.38)
+	match role:
+		"Miner":
+			material.albedo_color = Color(0.48, 0.52, 0.62)
+		"Herbalist":
+			material.albedo_color = Color(0.42, 0.68, 0.46)
+		_:
+			material.albedo_color = Color(0.78, 0.62, 0.38)
 	body.material_override = material
 	actor.add_child(body)
 	var head := MeshInstance3D.new()
@@ -166,7 +205,7 @@ func _spawn_villager() -> void:
 	actor.add_child(head)
 	actor.global_position = Vector3(x + 0.5, y, z + 0.5)
 	add_child(actor)
-	villagers.append({"node": actor, "target": actor.global_position})
+	villagers.append({"node": actor, "target": actor.global_position, "role": role, "trade_cooldown": 0.0})
 
 func _spawn_creature(hostile: bool) -> void:
 	if world == null or player == null or creatures.size() >= MAX_CREATURES:
