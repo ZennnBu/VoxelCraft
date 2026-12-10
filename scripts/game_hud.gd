@@ -105,7 +105,10 @@ func _process(_delta: float) -> void:
 		var close := "]" if i == player.selected_slot else " "
 		slots.append("%s%d:%d%s" % [marker, i + 1, player.inventory_counts[i], close])
 	hotbar_label.text = "   ".join(slots)
-	inventory_label.text = "Inventory (E): " + ("OPEN  " if player.inventory_open else "CLOSED  ") + " | Craft (C): 1 Wood -> 4 Planks | 2 Planks -> 1 Food"
+	var inventory_text := "Inventory: "
+	for i in range(player.inventory_ids.size()):
+		inventory_text += "%d×%d  " % [player.inventory_ids[i], player.inventory_counts[i]]
+	inventory_label.text = inventory_text + "\nC: 1 Wood -> 4 Planks | 2 Planks -> 1 Food | F: Eat"
 	inventory_label.visible = player.inventory_open
 	if death_panel != null and player.dead and player.game_mode == "Hardcore":
 		death_panel.visible = true
@@ -138,6 +141,10 @@ func _create_mobile_controls(root: Control) -> void:
 	_add_action_button(mobile_root, "PLACE", Vector2(-100, -190), "place")
 	_add_action_button(mobile_root, "SPRINT", Vector2(-260, -100), "sprint")
 	_add_action_button(mobile_root, "CAM", Vector2(-100, -275), "camera")
+	_add_action_button(mobile_root, "CRAFT", Vector2(-190, -275), "craft")
+	_add_action_button(mobile_root, "BAG", Vector2(-280, -275), "inventory")
+	_add_action_button(mobile_root, "EAT", Vector2(-370, -190), "eat")
+	_add_action_button(mobile_root, "NEXT", Vector2(-370, -110), "hotbar_next")
 
 func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String) -> void:
 	var button := Button.new()
