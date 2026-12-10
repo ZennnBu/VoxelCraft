@@ -6,6 +6,8 @@ var resonance_label: Label
 var stats_label: Label
 var hotbar_label: Label
 var inventory_label: Label
+var inventory_panel: PanelContainer
+var inventory_contents: VBoxContainer
 var crosshair: Label
 var player
 var mobile_root: Control
@@ -39,6 +41,7 @@ func _ready() -> void:
 	inventory_label = _make_label(root, Vector2(16, 92), 14, Color(0.88, 0.88, 1.0))
 	_create_mobile_controls(root)
 	_create_death_panel(root)
+	_create_inventory_panel(root)
 
 func _make_label(parent: Control, pos: Vector2, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -109,9 +112,66 @@ func _process(_delta: float) -> void:
 	for i in range(player.inventory_ids.size()):
 		inventory_text += "%d×%d  " % [player.inventory_ids[i], player.inventory_counts[i]]
 	inventory_label.text = inventory_text + "\nC: 2 Stone -> 4 Planks | 2 Planks -> 1 Food | F: Eat"
-	inventory_label.visible = player.inventory_open
+	inventory_label.visible = false
+	if inventory_panel != null:
+		inventory_panel.visible = player.inventory_open or player.crafting_open
+		_refresh_inventory_panel()
 	if death_panel != null and player.dead and player.game_mode == "Hardcore":
 		death_panel.visible = true
+
+
+func _create_inventory_panel(root: Control) -> void:
+	inventory_panel = PanelContainer.new()
+	inventory_panel.set_anchors_preset(Control.PRESET_CENTER)
+	inventory_panel.position = Vector2(-230, -210)
+	inventory_panel.custom_minimum_size = Vector2(460, 420)
+	inventory_panel.visible = false
+	root.add_child(inventory_panel)
+	inventory_contents = VBoxContainer.new()
+	inventory_contents.add_theme_constant_override("separation", 8)
+	inventory_panel.add_child(inventory_contents)
+
+func _refresh_inventory_panel() -> void:
+	if player == null or inventory_contents == null:
+		return
+	for child in inventory_contents.get_children():
+		child.queue_free()
+	var heading := Label.new()
+	heading.text = "CRAFTING" if player.crafting_open else "INVENTORY"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 22)
+	inventory_contents.add_child(heading)
+	var hint := Label.new()
+	hint.text = "Choose a recipe to craft." if player.crafting_open else "Your items and stack counts."
+	inventory_contents.add_child(hint)
+	for index in range(player.inventory_ids.size()):
+		var item_id := player.inventory_ids[index]
+		var item_label := Label.new()
+		item_label.text = "Item %d    × %d" % [item_id, player.inventory_counts[index]]
+		inventory_contents.add_child(item_label)
+	if player.crafting_open:
+		var separator := HSeparator.new()
+		inventory_contents.add_child(separator)
+		_add_recipe_button("Stone Tool  •  3 Stone + 1 Plank", "stone_tool")
+		_add_recipe_button("Resonance Lamp  •  2 Shards + 2 Planks", "resonance_lamp")
+		_add_recipe_button("Travel Rations  •  2 Food + 1 Wood", "travel_rations")
+	var close_button := Button.new()
+	close_button.text = "CLOSE"
+	close_button.pressed.connect(func():
+		player.inventory_open = false
+		player.crafting_open = false
+	)
+	inventory_contents.add_child(close_button)
+
+func _add_recipe_button(caption: String, recipe_id: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.pressed.connect(func():
+		if player != null and player.gameplay_manager != null:
+			var crafted: bool = player.gameplay_manager.craft_recipe(player, recipe_id)
+			set_status("Crafted: " + recipe_id if crafted else "Missing ingredients: " + recipe_id)
+	)
+	inventory_contents.add_child(button)
 
 func set_status(value: String) -> void:
 	if status_label:
