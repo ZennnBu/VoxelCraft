@@ -320,3 +320,23 @@ func refresh_rendering() -> void:
 		chunk.queue_free()
 	chunks.clear()
 	last_center = Vector2i(999999, 999999)
+
+func apply_network_edit_snapshot(rows: Array) -> void:
+	edits.clear()
+	for row in rows:
+		if not (row is Dictionary):
+			continue
+		var pos := Vector3i(int(row.get("x", 0)), int(row.get("y", -1)), int(row.get("z", 0)))
+		var block_id := int(row.get("id", -1))
+		if pos.y < 0 or pos.y >= WORLD_HEIGHT or block_id < 0 or block_id > 64:
+			continue
+		if block_id == _base_block(pos):
+			edits.erase(pos)
+		else:
+			edits[pos] = block_id
+	for chunk in chunks.values():
+		chunk.queue_free()
+	chunks.clear()
+	last_center = Vector2i(999999, 999999)
+	if player != null:
+		_refresh_chunks(Vector2i(floori(player.global_position.x / CHUNK_SIZE), floori(player.global_position.z / CHUNK_SIZE)))
