@@ -89,8 +89,23 @@ func _base_block(pos: Vector3i) -> int:
 	if pos.y < 0 or pos.y >= WORLD_HEIGHT:
 		return 0
 	var height := _terrain_height(pos.x, pos.z)
+	if dimension_id == "Skyreach":
+		var island_noise := noise.get_noise_2d(pos.x * 0.7, pos.z * 0.7)
+		var island_center := 27 + int(island_noise * 8.0)
+		var island_thickness := 2 + int(absf(resonance_noise.get_noise_2d(pos.x, pos.z)) * 5.0)
+		if island_noise < -0.12 or abs(pos.y - island_center) > island_thickness:
+			return 0
+		return 12 if pos.y >= island_center + island_thickness - 1 else 13
 	if pos.y > height:
 		return 0
+	if dimension_id == "Deepwild":
+		if pos.y > 5 and resonance_noise.get_noise_3d(pos.x * 0.6, pos.y * 0.6, pos.z * 0.6) > 0.35:
+			return 0
+		if pos.y == height:
+			return 14
+		if pos.y < height - 4 and resonance_noise.get_noise_3d(pos.x, pos.y, pos.z) > 0.68:
+			return 7
+		return 3
 	if dimension_id == "Hell":
 		if pos.y == height:
 			return 10
@@ -251,4 +266,7 @@ func _block_color(block_id: int) -> Color:
 		9: return Color(0.18, 0.92, 0.76)
 		10: return Color(0.24, 0.10, 0.12) if dimension_id == "Hell" else Color(0.42, 0.30, 0.24)
 		11: return Color(0.95, 0.20, 0.08) if dimension_id == "Hell" else Color(0.55, 0.55, 0.55)
+		12: return Color(0.56, 0.72, 0.92)
+		13: return Color(0.82, 0.88, 0.94)
+		14: return Color(0.16, 0.22, 0.28)
 		_: return Color.WHITE
