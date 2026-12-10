@@ -11,6 +11,7 @@ const REACH := 6.0
 const HOTBAR_SIZE := 9
 const MAX_HEALTH := 20.0
 const MAX_HUNGER := 20.0
+const MAX_OXYGEN := 10.0
 
 var voxel_world
 var game_mode := "Survival"
@@ -32,6 +33,8 @@ var touch_fly_down := false
 var dead := false
 var health := MAX_HEALTH
 var hunger := MAX_HUNGER
+var oxygen := MAX_OXYGEN
+var drowning_clock := 0.0
 var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,22,23,24,34,35]
 var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0]
 var armor_equipped := false
@@ -180,6 +183,16 @@ func _update_survival(delta: float) -> void:
 		previous_y = global_position.y
 	else:
 		previous_y = maxf(previous_y, global_position.y)
+	if swimming:
+		oxygen = maxf(0.0, oxygen - delta)
+		if oxygen <= 0.0:
+			drowning_clock += delta
+			if drowning_clock >= 2.0:
+				drowning_clock = 0.0
+				take_damage(1.0)
+	else:
+		oxygen = minf(MAX_OXYGEN, oxygen + delta * 2.5)
+		drowning_clock = 0.0
 	hunger_clock += delta
 	if hunger_clock >= 18.0:
 		hunger_clock = 0.0
@@ -233,6 +246,8 @@ func respawn(spawn_position: Vector3) -> void:
 	dead = false
 	health = MAX_HEALTH
 	hunger = MAX_HUNGER
+	oxygen = MAX_OXYGEN
+	drowning_clock = 0.0
 	global_position = spawn_position
 	velocity = Vector3.ZERO
 	previous_y = spawn_position.y
