@@ -11,6 +11,9 @@ const DEFAULT_PORT := 24567
 const MAX_PLAYERS := 8
 const SYNC_INTERVAL := 0.05
 const STATS_SYNC_INTERVAL := 0.5
+const BLOCK_EDIT_REACH := 7.0
+const BLOCK_EDIT_INTERVAL_MS := 80
+const MAX_SYNC_COORDINATE := 100000.0
 var remote_players: Dictionary = {}
 var local_player: Node3D
 var sync_clock := 0.0
@@ -22,6 +25,7 @@ var player_names: Dictionary = {}
 var remote_player_stats: Dictionary = {}
 var stats_clock := 0.0
 var pending_edit_rows: Array = []
+var last_block_edit_msec: Dictionary = {}
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -61,6 +65,9 @@ func disconnect_from_game() -> void:
 	remote_players.clear()
 	player_names.clear()
 	remote_player_stats.clear()
+	last_block_edit_msec.clear()
+	pending_edit_rows.clear()
+	pending_world_info.clear()
 	status_changed.emit("Disconnected")
 
 func set_local_player(value: Node3D) -> void:
@@ -115,7 +122,15 @@ func _server_broadcast_state(peer_id: int, data: Dictionary) -> void:
 func _valid_transform_data(data: Dictionary) -> bool:
 	if not data.has("p") or not data.has("r"):
 		return false
-	return data["p"] is Array and data["p"].size() == 3 and data["r"] is Array and data["r"].size() == 3
+	if not (data["p"] is Array) or data["p"].size() != 3 or not (data["r"] is Array) or data["r"].size() != 3:
+		return false
+	for value in data["p"]:
+		if not (value is int or value is float) or not is_finite(float(value)) or absf(float(value)) > MAX_SYNC_COORDINATE:
+			return false
+	for value in data["r"]:
+		if not (value is int or value is float) or not is_finite(float(value)) or absf(float(value)) > TAU * 4.0:
+			return false
+	return true
 
 func _receive_state(peer_id: int, data: Dictionary) -> void:
 	if peer_id == multiplayer.get_unique_id():
@@ -144,6 +159,7 @@ func _spawn_remote_avatar(peer_id: int) -> void:
 	body.material_override = material
 	avatar.add_child(body)
 	var label := Label3D.new()
+	label.name = "NameLabel"
 	label.text = str(player_names.get(peer_id, "Player %d" % peer_id))
 	label.position.y = 2.0
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -171,6 +187,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		remote_players.erase(peer_id)
 	player_names.erase(peer_id)
 	remote_player_stats.erase(peer_id)
+	last_block_edit_msec.erase(peer_id)
 	peer_left.emit(peer_id)
 	status_changed.emit("Player %d left" % peer_id)
 
@@ -190,10 +207,12 @@ func _on_server_disconnected() -> void:
 func request_block_change(block_position: Vector3i, block_id: int) -> void:
 	if not connected or applying_remote_edit:
 		return
-	var payload := {"p": [block_position.x, block_position.y, block_position.z], "id": block_id}
+	var peer_id := multiplayer.get_unique_id()
 	if multiplayer.is_server():
-		_broadcast_block_change(block_position, block_id)
+		if _can_peer_edit_block(peer_id, block_position, block_id):
+			_broadcast_block_change(block_position, block_id)
 	else:
+		var payload := {"p": [block_position.x, block_position.y, block_position.z], "id": block_id}
 		_request_block_change.rpc_id(1, payload)
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -201,11 +220,40 @@ func _request_block_change(payload: Dictionary) -> void:
 	if not multiplayer.is_server() or not payload.has("p") or not (payload["p"] is Array) or payload["p"].size() != 3:
 		return
 	var p: Array = payload["p"]
+	for value in p:
+		if not (value is int or value is float) or not is_finite(float(value)):
+			return
+	var raw_id = payload.get("id", -1)
+	if not (raw_id is int or raw_id is float) or not is_finite(float(raw_id)):
+		return
 	var pos := Vector3i(int(p[0]), int(p[1]), int(p[2]))
-	var block_id := int(payload.get("id", 0))
-	if pos.y < 0 or pos.y >= 48 or block_id < 0 or block_id > 64:
+	var block_id := int(raw_id)
+	var sender := multiplayer.get_remote_sender_id()
+	if not _can_peer_edit_block(sender, pos, block_id):
 		return
 	_broadcast_block_change(pos, block_id)
+
+func _can_peer_edit_block(peer_id: int, pos: Vector3i, block_id: int) -> bool:
+	if pos.y < 0 or pos.y >= 48 or block_id < 0 or block_id > 64:
+		return false
+	var now := Time.get_ticks_msec()
+	var previous := int(last_block_edit_msec.get(peer_id, 0))
+	if now - previous < BLOCK_EDIT_INTERVAL_MS:
+		return false
+	var player_position := Vector3.ZERO
+	if peer_id == multiplayer.get_unique_id():
+		if local_player == null:
+			return false
+		player_position = local_player.global_position
+	elif remote_players.has(peer_id):
+		player_position = (remote_players[peer_id] as Node3D).global_position
+	else:
+		return false
+	var block_center := Vector3(pos) + Vector3(0.5, 0.5, 0.5)
+	if player_position.distance_to(block_center) > BLOCK_EDIT_REACH:
+		return false
+	last_block_edit_msec[peer_id] = now
+	return true
 
 func _broadcast_block_change(pos: Vector3i, block_id: int) -> void:
 	if local_player != null and local_player.get("voxel_world") != null:
