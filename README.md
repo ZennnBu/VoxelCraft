@@ -11,7 +11,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - World creation menu with world name, seed, mode, and starting dimension.
 - Overworld biomes: Plains, Forest, Highlands, Dunes, and Frostlands, each with distinct terrain height profiles and surface block palettes; Hell, Skyreach, and Deepwild dimension terrain foundations.
 - Seeded Overworld cave pockets, static shallow-water blocks below the sea line, trees with chunk-edge-aware placement, and rare stone waymarkers. Water is static (no fluid flow), but the player can now swim with slower horizontal movement and buoyancy while submerged.
-- Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and Wayfarer villagers. Nearby Wayfarer villagers have Farmer, Miner, or Herbalist roles, visible nameplates and role-specific trades using V (or the mobile TALK button). Each villager has a 30-second trade cooldown. NPCs avoid shallow-water areas and follow terrain height with basic ground-aware movement.
+- Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and Wayfarer villagers. Nearby Wayfarer villagers have Farmer, Miner, or Herbalist roles, visible nameplates and role-specific trades using V (or the mobile TALK button). Each villager has a 30-second trade cooldown. NPCs avoid shallow-water areas and follow terrain height; simple side-step checks help them avoid blocked paths. Crop growth progress is restored when reopening a saved world.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
 - Settings window with saved Performance/Balanced/Visual Range presets, adaptive chunk view distance (1/2/3 chunks), 45/60/90 FPS caps, and saved look sensitivity. Mobile-friendly rendering defaults disable 3D MSAA and screen-space AA.
@@ -66,7 +66,7 @@ Only use original or properly licensed assets. Never commit private signing keys
 
 
 ### Recent survival expansion
-- Farming prototype: till grass/forest ground with `T`, craft seed bundles, plant with `P`, wait for crop stages to grow, then break mature crops to collect food and a seed. Crops grow faster when adjacent to water.
+- Farming prototype: till grass/forest ground with `T`, craft seed bundles, plant with `P`, wait for crop stages to grow, then break mature crops to collect food and a seed. Crops grow faster when adjacent to water, and their partial growth progress is preserved in local world saves.
 - Seed bundle recipe: 1 food + 1 plank -> 4 seeds. Field armor recipe: 5 stone + 3 planks -> 1 armor. Press `U` to equip/unequip field armor; equipped armor reduces incoming damage.
 - Rare deterministic timber cottages can generate in Plains and Forest biomes, with simple interior table/bed-like decorative blocks. Nearby Wayfarer villagers offer a starter trade: 3 stone for 2 food.
 - Mobile HUD includes TILL, PLANT and ARMOR actions.
