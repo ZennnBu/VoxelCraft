@@ -22,7 +22,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Mine
 - Basic mobile joystick and touch action UI.
 - JSON world save/load foundation.
 - Survival, Creative and Hardcore mode selection bindings.
-- Hardcore save lock after falling below the world boundary (early prototype behavior).
+- Hardcore world lock when the player dies from damage or hunger.
 
 ## PC controls
 | Action | Key |
