@@ -9,7 +9,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Basic blocks, block breaking/placing, Resonance crystal deposits, and shard counter.
 - Survival, Creative, and Hardcore foundations; basic inventory, hotbar, crafting, health and hunger.
 - World creation menu with world name, seed, mode, and starting dimension.
-- Overworld, Hell, Skyreach, and Deepwild dimension terrain foundations.
+- Overworld biomes: Plains, Forest, Highlands, Dunes, and Frostlands, each with distinct terrain height profiles and surface block palettes; Hell, Skyreach, and Deepwild dimension terrain foundations.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
 - Early ENet multiplayer foundation: host/join UI, up to 8 players, custom player names, remote avatars, bounded movement-data validation, shared world metadata, synchronized block edits with server-side reach checks and per-player rate limits, batched edit snapshots for late joiners, chat, and periodic player health/hunger/inventory-stat snapshots.
@@ -52,7 +52,7 @@ See [MODDING_GUIDE.md](MODDING_GUIDE.md) for extension folders, formats, example
 Open this folder in Godot 4.4.1 or newer and run the project.
 
 ## Still in development
-Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, complete recipes and equipment, expanded biomes and structures, creature AI, portals, dimension-specific hazards/bosses, production-ready multiplayer (authentication, dedicated servers, chunk/entity synchronization, authoritative inventory, and anti-cheat), advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
+Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, complete recipes and equipment, structures, creature AI, portals, dimension-specific hazards/bosses, production-ready multiplayer (authentication, dedicated servers, chunk/entity synchronization, authoritative inventory, and anti-cheat), advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
 
 ## Build
 GitHub Actions imports and validates the Godot project and uploads a source artifact. Platform export pipelines will be completed after export templates and platform configuration are verified.
