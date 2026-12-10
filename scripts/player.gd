@@ -39,6 +39,7 @@ var hunger_clock := 0.0
 var damage_clock := 0.0
 var previous_y := 30.0
 var inventory_open := false
+var gameplay_manager
 
 func _ready() -> void:
 	floor_snap_length = 0.25
@@ -104,6 +105,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			craft_basic()
 		elif event.keycode == KEY_F:
 			eat_food()
+		elif event.keycode == KEY_G and gameplay_manager != null:
+			gameplay_manager.player_attack()
 
 func _apply_look(relative: Vector2) -> void:
 	yaw -= relative.x * look_sensitivity
