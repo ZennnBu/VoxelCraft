@@ -6,7 +6,7 @@ const SHADER_ROOT := "user://shader_packs"
 const BUILTIN_ROOT := "res://shader_packs"
 const SETTINGS_PATH := "user://shader_settings.cfg"
 var shader_files: Dictionary = {}
-var active_shader_id := "voxelcraft_default/voxel_vertex_color"
+var active_shader_id := "default/voxel_vertex_color"
 var errors: Array[String] = []
 
 func scan() -> void:
