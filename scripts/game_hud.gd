@@ -124,7 +124,7 @@ func _process(_delta: float) -> void:
 	inventory_label.text = inventory_text + "\nT: Till soil | P: Plant seed | U: Equip armor | V: Trade | B: Bed spawn | F: Eat"
 	inventory_label.visible = false
 	if inventory_panel != null:
-		var panel_open := player.inventory_open or player.crafting_open
+		var panel_open: bool = player.inventory_open or player.crafting_open
 		inventory_panel.visible = panel_open
 		if panel_open:
 			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids, "|", player.selected_slot, "|", player.armor_equipped, "|", player.game_mode, "|", player.tool_durability, "|", player.tool_durability_by_id, "|", player.armor_durability)
@@ -222,8 +222,8 @@ func _refresh_inventory_panel() -> void:
 		for index in range(player.inventory_ids.size()):
 			if index < player.HOTBAR_SIZE:
 				continue
-			var item_id := player.inventory_ids[index]
-			var count := player.inventory_counts[index]
+			var item_id: int = player.inventory_ids[index]
+			var count: int = player.inventory_counts[index]
 			var item_button := Button.new()
 			item_button.custom_minimum_size = Vector2(122, 58)
 			item_button.text = "%s\n×%d" % [_item_name(item_id), count]
@@ -354,6 +354,6 @@ func _input(event: InputEvent) -> void:
 			player.set_move_input(Vector2.ZERO)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and event.index == joystick_touch:
-		var delta := event.position - joystick_origin
+		var delta: Vector2 = event.position - joystick_origin
 		player.set_move_input(Vector2(delta.x, delta.y) / joystick_radius)
 		get_viewport().set_input_as_handled()

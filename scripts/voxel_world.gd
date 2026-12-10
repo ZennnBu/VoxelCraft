@@ -454,9 +454,9 @@ func _generated_feature_block(pos: Vector3i) -> int:
 				continue
 			var sx := gx * 96 + 24 + h % 43
 			var sz := gz * 96 + 24 + (floori(float(h) / 23.0) % 43)
-			var ground := _terrain_height(sx, sz)
-			var dx := abs(pos.x - sx)
-			var dz := abs(pos.z - sz)
+			var ground: int = _terrain_height(sx, sz)
+			var dx: int = absi(pos.x - sx)
+			var dz: int = absi(pos.z - sz)
 			if dx <= 2 and dz <= 2 and pos.y == ground + 1 and (dx == 2 or dz == 2):
 				return 17
 

@@ -122,10 +122,10 @@ func _walk_actor(actor: Node3D, direction: Vector3, speed: float, delta: float) 
 	var move_distance := speed * delta
 	var candidates := [flat, flat.rotated(Vector3.UP, PI / 4.0), flat.rotated(Vector3.UP, -PI / 4.0)]
 	for candidate in candidates:
-		var next_position := actor.global_position + candidate * move_distance
+		var next_position: Vector3 = actor.global_position + candidate * move_distance
 		var x := floori(next_position.x)
 		var z := floori(next_position.z)
-		var ground := world._terrain_height(x, z)
+		var ground: int = world._terrain_height(x, z)
 		if ground <= 12 or ground >= world.WORLD_HEIGHT - 2:
 			continue
 		if world.get_block(Vector3i(x, ground, z)) == 18:
@@ -205,7 +205,7 @@ func _spawn_villager(saved_row: Dictionary = {}) -> void:
 		var roles := ["Farmer", "Miner", "Herbalist"]
 		role = roles[rng.randi_range(0, roles.size() - 1)]
 	var ground := world._terrain_height(x, z)
-	var y := ground + 1
+	var y: int = ground + 1
 	if ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18 or world.get_block(Vector3i(x, ground + 1, z)) != 0 or world.get_block(Vector3i(x, ground + 2, z)) != 0:
 		return
 	var actor := Node3D.new()
@@ -315,7 +315,7 @@ func player_attack() -> void:
 		var health_label := actor.get_node_or_null("HealthLabel") as Label3D
 		if health_label != null:
 			health_label.text = "♥ %d/%d" % [maxi(0, int(data["health"])), int(data.get("max_health", 5))]
-			var knockback := actor.global_position - player.global_position
+			var knockback: Vector3 = actor.global_position - player.global_position
 			knockback.y = 0.0
 			if knockback.length_squared() > 0.001:
 				actor.global_position += knockback.normalized() * 0.9

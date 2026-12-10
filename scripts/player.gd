@@ -396,7 +396,7 @@ func _interact_block(place: bool) -> void:
 	else:
 		if gameplay_manager != null and gameplay_manager.harvest_target(target):
 			return
-		var mined_id := voxel_world.get_block(target)
+		var mined_id: int = voxel_world.get_block(target)
 		if mined_id > 0:
 			if mined_id == 7:
 				resonance_shards += 1
