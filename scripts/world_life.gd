@@ -204,7 +204,7 @@ func _spawn_villager(saved_row: Dictionary = {}) -> void:
 			return
 		var roles := ["Farmer", "Miner", "Herbalist"]
 		role = roles[rng.randi_range(0, roles.size() - 1)]
-	var ground := world._terrain_height(x, z)
+	var ground: int = world._terrain_height(x, z)
 	var y: int = ground + 1
 	if ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18 or world.get_block(Vector3i(x, ground + 1, z)) != 0 or world.get_block(Vector3i(x, ground + 2, z)) != 0:
 		return
@@ -264,8 +264,8 @@ func _spawn_creature(hostile: bool) -> void:
 	var radius := rng.randf_range(9.0, 18.0)
 	var x := floori(player.global_position.x + cos(angle) * radius)
 	var z := floori(player.global_position.z + sin(angle) * radius)
-	var ground := world._terrain_height(x, z)
-	var y := ground + 1
+	var ground: int = world._terrain_height(x, z)
+	var y: int = ground + 1
 	if y >= world.WORLD_HEIGHT - 2 or ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18:
 		return
 	var actor := Node3D.new()
