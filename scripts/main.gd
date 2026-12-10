@@ -3,10 +3,16 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player.gd")
 const WorldScript = preload("res://scripts/voxel_world.gd")
 const HudScript = preload("res://scripts/game_hud.gd")
+const ModManagerScript = preload("res://scripts/mod_manager.gd")
+const ResourcePackManagerScript = preload("res://scripts/resource_pack_manager.gd")
+const ShaderPackManagerScript = preload("res://scripts/shader_pack_manager.gd")
 
 var world
 var player
 var hud
+var mod_manager
+var resource_pack_manager
+var shader_pack_manager
 var game_mode := "Survival"
 var hardcore_locked := false
 var world_started := false
@@ -15,6 +21,12 @@ var menu_layer: CanvasLayer
 var active_environment: Environment
 
 func _ready() -> void:
+	mod_manager = ModManagerScript.new()
+	mod_manager.scan()
+	resource_pack_manager = ResourcePackManagerScript.new()
+	resource_pack_manager.scan()
+	shader_pack_manager = ShaderPackManagerScript.new()
+	shader_pack_manager.scan()
 	_setup_environment()
 	_create_world_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -74,7 +86,6 @@ func _apply_dimension_environment() -> void:
 			sky_material.sky_horizon_color = Color(0.65, 0.78, 0.9)
 			active_environment.ambient_light_color = Color(0.62, 0.68, 0.78)
 
-
 func _create_world_menu() -> void:
 	menu_layer = CanvasLayer.new()
 	add_child(menu_layer)
@@ -86,7 +97,7 @@ func _create_world_menu() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(420, 520)
+	panel.custom_minimum_size = Vector2(420, 560)
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -148,6 +159,24 @@ func _create_world_menu() -> void:
 	load_button.text = "LOAD SAVED WORLD"
 	load_button.pressed.connect(func(): _start_world(true, 0, ""))
 	box.add_child(load_button)
+	var packs_button := Button.new()
+	packs_button.text = "MODS & PACKS"
+	packs_button.pressed.connect(_show_extensions_dialog)
+	box.add_child(packs_button)
+
+func _show_extensions_dialog() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "VOXELCRAFT EXTENSIONS"
+	dialog.dialog_text = "Mods loaded: %d\nResource packs found: %d\nEnabled resource packs: %d\nShader files found: %d\n\nMods use JSON manifests. Resource pack texture overrides and shader-to-world rendering are still being integrated." % [
+		mod_manager.get_mod_list().size(),
+		resource_pack_manager.get_pack_list().size(),
+		resource_pack_manager.active_pack_ids.size(),
+		shader_pack_manager.get_shader_ids().size()
+	]
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 func _start_world(load_existing: bool, seed_value: int, world_name: String) -> void:
 	if world_started:
