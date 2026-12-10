@@ -28,6 +28,7 @@ var last_center := Vector2i(999999, 999999)
 var block_material: Material
 var resource_pack_manager
 var shader_pack_manager
+var network_manager
 
 func _ready() -> void:
 	_configure_noise()
@@ -153,6 +154,14 @@ func get_block(pos: Vector3i) -> int:
 	return _base_block(pos)
 
 func set_block(pos: Vector3i, block_id: int) -> void:
+	if pos.y < 0 or pos.y >= WORLD_HEIGHT:
+		return
+	if network_manager != null and network_manager.connected:
+		network_manager.request_block_change(pos, block_id)
+		return
+	apply_network_block(pos, block_id)
+
+func apply_network_block(pos: Vector3i, block_id: int) -> void:
 	if pos.y < 0 or pos.y >= WORLD_HEIGHT:
 		return
 	if block_id == _base_block(pos):
