@@ -12,6 +12,7 @@ var hardcore_locked := false
 var world_started := false
 var selected_dimension := "Overworld"
 var menu_layer: CanvasLayer
+var active_environment: Environment
 
 func _ready() -> void:
 	_setup_environment()
@@ -28,6 +29,7 @@ func _process(_delta: float) -> void:
 
 func _setup_environment() -> void:
 	var environment := Environment.new()
+	active_environment = environment
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
@@ -47,6 +49,31 @@ func _setup_environment() -> void:
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	add_child(sun)
+
+func _apply_dimension_environment() -> void:
+	if active_environment == null or active_environment.sky == null:
+		return
+	var sky_material := active_environment.sky.sky_material as ProceduralSkyMaterial
+	if sky_material == null:
+		return
+	match selected_dimension:
+		"Hell":
+			sky_material.sky_top_color = Color(0.20, 0.035, 0.045)
+			sky_material.sky_horizon_color = Color(0.72, 0.16, 0.07)
+			active_environment.ambient_light_color = Color(0.72, 0.22, 0.13)
+		"Skyreach":
+			sky_material.sky_top_color = Color(0.24, 0.42, 0.72)
+			sky_material.sky_horizon_color = Color(0.78, 0.84, 0.98)
+			active_environment.ambient_light_color = Color(0.72, 0.78, 0.95)
+		"Deepwild":
+			sky_material.sky_top_color = Color(0.018, 0.035, 0.055)
+			sky_material.sky_horizon_color = Color(0.08, 0.18, 0.20)
+			active_environment.ambient_light_color = Color(0.16, 0.28, 0.30)
+		_:
+			sky_material.sky_top_color = Color(0.12, 0.32, 0.62)
+			sky_material.sky_horizon_color = Color(0.65, 0.78, 0.9)
+			active_environment.ambient_light_color = Color(0.62, 0.68, 0.78)
+
 
 func _create_world_menu() -> void:
 	menu_layer = CanvasLayer.new()
@@ -142,6 +169,7 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 		world.set_seed(seed_value)
 		world.set_dimension(selected_dimension)
 		world.world_name = world_name if not world_name.is_empty() else "My Voxel World"
+	_apply_dimension_environment()
 	player = PlayerScript.new()
 	player.name = "Player"
 	add_child(player)
