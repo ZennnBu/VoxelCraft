@@ -6,7 +6,7 @@ const SPRINT_SPEED := 9.0
 const JUMP_VELOCITY := 6.5
 const REACH := 6.0
 
-var voxel_world: Node3D
+var voxel_world
 var game_mode := "Survival"
 var selected_block := 1
 var look_sensitivity := 0.0025
