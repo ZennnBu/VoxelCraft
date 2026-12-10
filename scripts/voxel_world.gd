@@ -216,6 +216,11 @@ func save_world(player_position: Vector3, game_mode: String, hardcore_locked: bo
 		"game_mode": game_mode,
 		"player_position": [player_position.x, player_position.y, player_position.z],
 		"hardcore_locked": hardcore_locked,
+		"player_health": player.health if player != null else 20.0,
+		"player_hunger": player.hunger if player != null else 20.0,
+		"inventory_counts": player.inventory_counts if player != null else [],
+		"selected_slot": player.selected_slot if player != null else 0,
+		"resonance_shards": player.resonance_shards if player != null else 0,
 		"edits": edit_rows
 	}
 	var file := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
