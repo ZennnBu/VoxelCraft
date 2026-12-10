@@ -7,6 +7,7 @@ const ModManagerScript = preload("res://scripts/mod_manager.gd")
 const ResourcePackManagerScript = preload("res://scripts/resource_pack_manager.gd")
 const ShaderPackManagerScript = preload("res://scripts/shader_pack_manager.gd")
 const NetworkManagerScript = preload("res://scripts/network_manager.gd")
+const SupabaseAuthScript = preload("res://scripts/supabase_auth.gd")
 
 var world
 var player
@@ -15,6 +16,7 @@ var mod_manager
 var resource_pack_manager
 var shader_pack_manager
 var network_manager
+var supabase_auth
 var game_mode := "Survival"
 var hardcore_locked := false
 var world_started := false
@@ -37,6 +39,9 @@ func _ready() -> void:
 	add_child(network_manager)
 	network_manager.status_changed.connect(_update_hud)
 	network_manager.chat_received.connect(_on_multiplayer_chat_received)
+	supabase_auth = SupabaseAuthScript.new()
+	supabase_auth.name = "SupabaseAuth"
+	add_child(supabase_auth)
 	_setup_environment()
 	_create_world_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -173,6 +178,10 @@ func _create_world_menu() -> void:
 	packs_button.text = "MODS & PACKS"
 	packs_button.pressed.connect(_show_extensions_dialog)
 	box.add_child(packs_button)
+	var account_button := Button.new()
+	account_button.text = "ACCOUNT / LOGIN"
+	account_button.pressed.connect(_show_account_dialog)
+	box.add_child(account_button)
 	var multiplayer_button := Button.new()
 	multiplayer_button.text = "MULTIPLAYER"
 	multiplayer_button.pressed.connect(_show_multiplayer_dialog)
