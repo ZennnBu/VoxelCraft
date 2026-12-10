@@ -304,3 +304,10 @@ func _block_color(block_id: int) -> Color:
 		13: return Color(0.82, 0.88, 0.94)
 		14: return Color(0.16, 0.22, 0.28)
 		_: return Color.WHITE
+
+func refresh_rendering() -> void:
+	_configure_block_material()
+	for chunk in chunks.values():
+		chunk.queue_free()
+	chunks.clear()
+	last_center = Vector2i(999999, 999999)
