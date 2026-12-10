@@ -18,6 +18,7 @@ const FACE_DATA := [
 
 var world_seed := 481516
 var dimension_id := "Overworld"
+var world_name := "My Voxel World"
 var noise := FastNoiseLite.new()
 var resonance_noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
@@ -194,7 +195,8 @@ func save_world(player_position: Vector3, game_mode: String, hardcore_locked: bo
 		edit_rows.append({"x": pos.x, "y": pos.y, "z": pos.z, "id": int(edits[pos])})
 	var payload := {
 		"format_version": 1,
-		"world_name": "VoxelCraft World",
+		"world_name": world_name,
+		"dimension": dimension_id,
 		"seed": world_seed,
 		"game_mode": game_mode,
 		"player_position": [player_position.x, player_position.y, player_position.z],
@@ -230,6 +232,8 @@ func load_world() -> Dictionary:
 		var pos := Vector3i(int(row.get("x", 0)), int(row.get("y", 0)), int(row.get("z", 0)))
 		edits[pos] = int(row.get("id", 0))
 	world_seed = int(parsed.get("seed", world_seed))
+	world_name = str(parsed.get("world_name", "My Voxel World"))
+	dimension_id = str(parsed.get("dimension", "Overworld"))
 	_configure_noise()
 	last_center = Vector2i(999999, 999999)
 	return parsed
