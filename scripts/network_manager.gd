@@ -68,6 +68,8 @@ func set_local_player(value: Node3D) -> void:
 		_apply_world_info(pending_world_info)
 		pending_world_info.clear()
 	if connected and multiplayer.is_server():
+		_set_profile(multiplayer.get_unique_id(), display_name)
+		_broadcast_profile(multiplayer.get_unique_id(), display_name)
 		for peer_id in multiplayer.get_peers():
 			_spawn_remote_avatar(peer_id)
 		_sync_world_info_to_peers()
@@ -345,7 +347,7 @@ func _server_broadcast_stats(peer_id: int, stats: Dictionary) -> void:
 		_receive_player_stats(peer_id, stats)
 
 func _valid_stats(stats: Dictionary) -> bool:
-	return stats.has("health") and stats.has("hunger") and stats.has("inventory") and stats["inventory"] is Array and stats["inventory"].size() == 14
+	return stats.has("health") and stats.has("hunger") and stats.has("inventory") and (stats["inventory"] is Array) and stats["inventory"].size() == 14
 
 func _receive_player_stats(peer_id: int, stats: Dictionary) -> void:
 	if peer_id == multiplayer.get_unique_id():
