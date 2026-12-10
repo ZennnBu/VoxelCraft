@@ -32,8 +32,9 @@ var touch_fly_down := false
 var dead := false
 var health := MAX_HEALTH
 var hunger := MAX_HUNGER
-var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14]
-var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,22,23,24,34,35]
+var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0]
+var armor_equipped := false
 var selected_slot := 0
 var hunger_clock := 0.0
 var damage_clock := 0.0
@@ -109,6 +110,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			eat_food()
 		elif event.keycode == KEY_G and gameplay_manager != null:
 			gameplay_manager.player_attack()
+		elif event.keycode == KEY_T and gameplay_manager != null:
+			gameplay_manager.till_target(_get_target_block())
+		elif event.keycode == KEY_P and gameplay_manager != null:
+			gameplay_manager.plant_target(_get_target_block())
+		elif event.keycode == KEY_U:
+			toggle_armor()
 
 func _apply_look(relative: Vector2) -> void:
 	yaw -= relative.x * look_sensitivity
@@ -166,10 +173,32 @@ func _update_survival(delta: float) -> void:
 			health = minf(MAX_HEALTH, health + 1.0)
 		stats_changed.emit()
 
+
+func toggle_armor() -> void:
+	if armor_equipped:
+		armor_equipped = false
+	elif remove_item(35, 1):
+		armor_equipped = true
+
+func _get_target_block() -> Vector3i:
+	if voxel_world == null or camera == null:
+		return Vector3i.ZERO
+	var origin := camera.global_position
+	var direction := -camera.global_transform.basis.z
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * REACH)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return Vector3i.ZERO
+	var point: Vector3 = hit["position"]
+	var normal: Vector3 = hit["normal"]
+	return Vector3i(floori(point.x - normal.x * 0.02), floori(point.y - normal.y * 0.02), floori(point.z - normal.z * 0.02))
+
 func take_damage(amount: float) -> void:
 	if dead or game_mode == "Creative":
 		return
-	health = maxf(0.0, health - amount)
+	var final_damage := amount * (0.65 if armor_equipped else 1.0)
+	health = maxf(0.0, health - final_damage)
 	stats_changed.emit()
 	if health <= 0.0:
 		die()
@@ -294,6 +323,12 @@ func set_touch_action(action: String, pressed: bool) -> void:
 			if pressed: select_hotbar_slot((selected_slot + 1) % HOTBAR_SIZE)
 		"hotbar_prev":
 			if pressed: select_hotbar_slot((selected_slot + HOTBAR_SIZE - 1) % HOTBAR_SIZE)
+		"till":
+			if pressed and gameplay_manager != null: gameplay_manager.till_target(_get_target_block())
+		"plant":
+			if pressed and gameplay_manager != null: gameplay_manager.plant_target(_get_target_block())
+		"armor":
+			if pressed: toggle_armor()
 
 func set_game_mode(value: String) -> void:
 	game_mode = value
