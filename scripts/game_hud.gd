@@ -79,7 +79,7 @@ func _create_death_panel(root: Control) -> void:
 
 func _respawn() -> void:
 	if player != null and player.game_mode != "Hardcore":
-		player.respawn(player.voxel_world.get_spawn_position())
+		player.respawn(player.get_respawn_position(player.voxel_world.get_spawn_position()))
 		death_panel.visible = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -120,7 +120,7 @@ func _process(_delta: float) -> void:
 	var inventory_text := "Inventory: "
 	for i in range(player.inventory_ids.size()):
 		inventory_text += "%d×%d  " % [player.inventory_ids[i], player.inventory_counts[i]]
-	inventory_label.text = inventory_text + "\nT: Till soil | P: Plant seed | U: Equip armor | V: Trade | F: Eat"
+	inventory_label.text = inventory_text + "\nT: Till soil | P: Plant seed | U: Equip armor | V: Trade | B: Bed spawn | F: Eat"
 	inventory_label.visible = false
 	if inventory_panel != null:
 		var panel_open := player.inventory_open or player.crafting_open

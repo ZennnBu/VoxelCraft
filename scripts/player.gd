@@ -49,6 +49,8 @@ var crafting_open := false
 var gameplay_manager
 var tool_max_durability := 100
 var tool_durability := 100
+var bed_spawn_position := Vector3.ZERO
+var has_bed_spawn := false
 
 func _ready() -> void:
 	floor_snap_length = 0.25
@@ -125,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_armor()
 		elif event.keycode == KEY_V and gameplay_manager != null:
 			interaction_message = gameplay_manager.trade_with_villager()
+		elif event.keycode == KEY_B:
+			_set_bed_spawn()
 
 func _apply_look(relative: Vector2) -> void:
 	yaw -= relative.x * look_sensitivity
@@ -241,6 +245,20 @@ func die() -> void:
 	dead = true
 	velocity = Vector3.ZERO
 	player_died.emit()
+
+func get_respawn_position(default_position: Vector3) -> Vector3:
+	return bed_spawn_position if has_bed_spawn else default_position
+
+func _set_bed_spawn() -> void:
+	if voxel_world == null:
+		return
+	var bed_pos := _get_target_block()
+	if voxel_world.get_block(bed_pos) != 37:
+		interaction_message = "Look at a bed and press B to set your spawn."
+		return
+	bed_spawn_position = Vector3(bed_pos.x + 0.5, bed_pos.y + 1.0, bed_pos.z + 0.5)
+	has_bed_spawn = true
+	interaction_message = "Bed spawn point set!"
 
 func respawn(spawn_position: Vector3) -> void:
 	if game_mode == "Hardcore":
