@@ -23,6 +23,7 @@ var world_name := "My Voxel World"
 var noise := FastNoiseLite.new()
 var resonance_noise := FastNoiseLite.new()
 var biome_noise := FastNoiseLite.new()
+var cave_noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var edits: Dictionary = {}
 var player
@@ -66,6 +67,9 @@ func _configure_noise() -> void:
 	biome_noise.seed = world_seed + 27183
 	biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	biome_noise.frequency = 0.006
+	cave_noise.seed = world_seed + 73191
+	cave_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	cave_noise.frequency = 0.043
 
 func set_seed(value: int) -> void:
 	world_seed = value
@@ -166,6 +170,10 @@ func _base_block(pos: Vector3i) -> int:
 			return 0
 		return 12 if pos.y >= island_center + island_thickness - 1 else 13
 	if pos.y > height:
+		if dimension_id == "Overworld" and pos.y <= 12:
+			return 18
+		return 0
+	if dimension_id == "Overworld" and pos.y < height - 4 and cave_noise.get_noise_3d(pos.x, pos.y, pos.z) > 0.38:
 		return 0
 	if dimension_id == "Deepwild":
 		if pos.y > 5 and resonance_noise.get_noise_3d(pos.x * 0.6, pos.y * 0.6, pos.z * 0.6) > 0.35:
@@ -208,7 +216,10 @@ func get_block(pos: Vector3i) -> int:
 		return 0
 	if edits.has(pos):
 		return int(edits[pos])
-	return _base_block(pos)
+	var generated := _base_block(pos)
+	if generated != 0:
+		return generated
+	return _generated_feature_block(pos)
 
 func set_block(pos: Vector3i, block_id: int) -> void:
 	if not _is_inside_world(pos.x, pos.z) or pos.y < 0 or pos.y >= WORLD_HEIGHT:
@@ -350,6 +361,56 @@ func load_world() -> Dictionary:
 	last_center = Vector2i(999999, 999999)
 	return parsed
 
+
+func _feature_hash(x: int, z: int) -> int:
+	var value: int = x * 374761393 + z * 668265263 + world_seed * 1442695041
+	value = (value ^ (value >> 13)) * 1274126177
+	return absi(value ^ (value >> 16))
+
+func _generated_feature_block(pos: Vector3i) -> int:
+	if dimension_id != "Overworld" or pos.y < 1:
+		return 0
+	var cell_x := floori(float(pos.x) / 13.0)
+	var cell_z := floori(float(pos.z) / 13.0)
+	for gx in range(cell_x - 1, cell_x + 2):
+		for gz in range(cell_z - 1, cell_z + 2):
+			var h := _feature_hash(gx, gz)
+			if h % 100 >= 48:
+				continue
+			var tx := gx * 13 + (h % 11) + 1
+			var tz := gz * 13 + ((h / 17) % 11) + 1
+			var biome := _biome_at(tx, tz)
+			if biome != "Forest" and biome != "Plains":
+				continue
+			var ground := _terrain_height(tx, tz)
+			if ground < 13:
+				continue
+			var dx := pos.x - tx
+			var dz := pos.z - tz
+			var dy := pos.y - ground
+			var trunk_height := 4 + (h % 3)
+			if dx == 0 and dz == 0 and dy >= 1 and dy <= trunk_height:
+				return 19
+			if dy >= trunk_height - 1 and dy <= trunk_height + 2 and abs(dx) <= 2 and abs(dz) <= 2:
+				if abs(dx) + abs(dz) <= 3 or dy == trunk_height + 2:
+					return 20
+	# Rare stone waymarkers: sparse landmarks, not full villages.
+	var marker_x := floori(float(pos.x) / 96.0)
+	var marker_z := floori(float(pos.z) / 96.0)
+	for gx in range(marker_x - 1, marker_x + 2):
+		for gz in range(marker_z - 1, marker_z + 2):
+			var h := _feature_hash(gx + 9001, gz - 9001)
+			if h % 9 != 0:
+				continue
+			var sx := gx * 96 + 24 + h % 43
+			var sz := gz * 96 + 24 + (h / 23) % 43
+			var ground := _terrain_height(sx, sz)
+			var dx := abs(pos.x - sx)
+			var dz := abs(pos.z - sz)
+			if dx <= 2 and dz <= 2 and pos.y == ground + 1 and (dx == 2 or dz == 2):
+				return 17
+	return 0
+
 func _block_color(block_id: int) -> Color:
 	if resource_pack_manager != null:
 		var override_color: Color = resource_pack_manager.get_block_color_override(block_id)
@@ -373,6 +434,9 @@ func _block_color(block_id: int) -> Color:
 		15: return Color(0.82, 0.91, 0.98)
 		16: return Color(0.24, 0.43, 0.22)
 		17: return Color(0.55, 0.57, 0.61)
+		18: return Color(0.20, 0.52, 0.82)
+		19: return Color(0.34, 0.20, 0.10)
+		20: return Color(0.18, 0.48, 0.20)
 		_: return Color.WHITE
 
 func refresh_rendering() -> void:
