@@ -11,7 +11,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - World creation menu with world name, seed, mode, and starting dimension.
 - Overworld biomes: Plains, Forest, Highlands, Dunes, and Frostlands, each with distinct terrain height profiles and surface block palettes; Hell, Skyreach, and Deepwild dimension terrain foundations.
 - Seeded Overworld cave pockets, static shallow-water blocks below the sea line, trees with chunk-edge-aware placement, and rare stone waymarkers. Water is static (no fluid flow), but the player can now swim with slower horizontal movement and buoyancy while submerged.
-- Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and wandering Wayfarer villagers. Villagers are local ambient NPC prototypes without dialogue or trading yet.
+- Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and Wayfarer villagers. Nearby villagers can trade 3 stone for 2 food using V (or the mobile TALK button). NPCs avoid shallow-water areas and follow terrain height with basic ground-aware movement.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
 - Settings window with saved Performance/Balanced/Visual Range presets, adaptive chunk view distance (1/2/3 chunks), 45/60/90 FPS caps, and saved look sensitivity. Mobile-friendly rendering defaults disable 3D MSAA and screen-space AA.
@@ -49,7 +49,7 @@ See [MODDING_GUIDE.md](MODDING_GUIDE.md) for extension folders, formats, example
 | Save world | F6 |
 | Survival / Creative / Hardcore | F1 / F2 / F3 |
 | Release/capture mouse | Esc |
-| Inventory / craft / eat | E / C / F |
+| Inventory / craft / eat / villager trade | E / C / F / V |
 | Select hotbar slot | 1–9 |
 | Multiplayer chat | Enter in chat input |
 
@@ -68,5 +68,5 @@ Only use original or properly licensed assets. Never commit private signing keys
 ### Recent survival expansion
 - Farming prototype: till grass/forest ground with `T`, craft seed bundles, plant with `P`, wait for crop stages to grow, then break mature crops to collect food and a seed. Crops grow faster when adjacent to water.
 - Seed bundle recipe: 1 food + 1 plank -> 4 seeds. Field armor recipe: 5 stone + 3 planks -> 1 armor. Press `U` to equip/unequip field armor; equipped armor reduces incoming damage.
-- Rare deterministic timber cottages can generate in Plains and Forest biomes, with simple interior table/bed-like decorative blocks. Villagers wander locally near the player; village-specific settlement placement, dialogue and trading remain future work.
+- Rare deterministic timber cottages can generate in Plains and Forest biomes, with simple interior table/bed-like decorative blocks. Nearby Wayfarer villagers offer a starter trade: 3 stone for 2 food.
 - Mobile HUD includes TILL, PLANT and ARMOR actions.
