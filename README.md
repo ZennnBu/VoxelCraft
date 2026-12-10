@@ -1,19 +1,24 @@
 # VoxelCraft
 
-An original 3D voxel sandbox foundation built with Godot 4 and GDScript for Android and PC.
+An original voxel sandbox adventure for Android and Windows PC, built with Godot 4 and GDScript.
 
-## Phase 1 foundation committed
+VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Minecraft clone**. It will use original assets, world identity, creatures, UI, crafting progression, and a signature exploration mechanic called **Resonance**.
+
+## Current prototype
 - Seeded procedural terrain.
 - 16×16×16 chunk layout with visible-face culling.
-- Streamed chunk loading around the player.
-- Grass, dirt, stone and sand block materials.
+- Chunk streaming around the player.
+- Grass, dirt, stone and sand block colors.
 - First-person and third-person camera toggle (F5).
 - WASD movement, Space jump, Shift sprint.
 - Mouse look, left-click break, right-click place.
-- Runtime sky, ambient lighting and directional sunlight.
+- Basic mobile joystick and touch action UI.
+- JSON world save/load foundation.
+- Survival, Creative and Hardcore mode selection bindings.
+- Hardcore save lock after falling below the world boundary (early prototype behavior).
 
-## Controls
-| Action | PC |
+## PC controls
+| Action | Key |
 |---|---|
 | Move | WASD |
 | Look | Mouse |
@@ -22,15 +27,22 @@ An original 3D voxel sandbox foundation built with Godot 4 and GDScript for Andr
 | Break block | Left mouse |
 | Place block | Right mouse |
 | Switch camera | F5 |
+| Save world | F6 |
+| Survival | F1 |
+| Creative | F2 |
+| Hardcore | F3 |
 | Release/capture mouse | Esc |
+
+## Design direction
+See [GAME_DESIGN.md](GAME_DESIGN.md) for VoxelCraft's original creative identity, Resonance system, game modes, originality rules, and roadmap.
 
 ## Run
 Open this folder in Godot 4.4.1 or newer and run the project.
 
-## Current limitations
-This is the first playable foundation, not a finished game. World persistence, full mobile touch controls, polished Creative flight, Hardcore world lockout, water, expanded biomes, inventory, mobs, optimized greedy meshing and Android/Windows export presets remain follow-up work. Block appearance currently uses vertex colors rather than a finished texture atlas.
+## Important prototype limitations
+This is an early prototype, not a finished game. The current save system stores one default world and block edits; it does not yet provide a world-selection menu or robust save-slot management. Survival health/hunger, a real inventory/hotbar, crafting, full Hardcore death detection, polished Creative flight, water, biomes, creatures, optimized greedy meshing, settings, and Android/Windows export presets remain to be implemented. Block appearance currently uses vertex colors rather than a finished texture atlas.
 
 ## Build
-GitHub Actions imports, validates and smoke-tests the Godot project, then uploads a source artifact. Platform exports will be added after export templates and Android build configuration are verified.
+GitHub Actions imports, validates, and smoke-tests the Godot project, then uploads a source artifact. Android and Windows exports will be added after export templates and platform build configuration are verified.
 
 Never commit private signing keys or passwords.
