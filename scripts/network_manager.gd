@@ -13,6 +13,7 @@ var local_player: Node3D
 var sync_clock := 0.0
 var connected := false
 var applying_remote_edit := false
+var pending_world_info: Dictionary = {}
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -54,9 +55,13 @@ func disconnect_from_game() -> void:
 
 func set_local_player(value: Node3D) -> void:
 	local_player = value
+	if not pending_world_info.is_empty():
+		_apply_world_info(pending_world_info)
+		pending_world_info.clear()
 	if connected and multiplayer.is_server():
 		for peer_id in multiplayer.get_peers():
 			_spawn_remote_avatar(peer_id)
+		_sync_world_info_to_peers()
 
 func _process(delta: float) -> void:
 	if not connected or local_player == null:
@@ -137,6 +142,7 @@ func _on_peer_connected(peer_id: int) -> void:
 				var avatar: Node3D = remote_players[existing_id]
 				var state := {"p": [avatar.global_position.x, avatar.global_position.y, avatar.global_position.z], "r": [avatar.rotation.x, avatar.rotation.y, avatar.rotation.z]}
 				_server_broadcast_state.rpc_id(peer_id, existing_id, state)
+		_sync_world_info_to_peer(peer_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	if remote_players.has(peer_id):
@@ -189,3 +195,42 @@ func _apply_block_change(position_data: Array, block_id: int) -> void:
 	var pos := Vector3i(int(position_data[0]), int(position_data[1]), int(position_data[2]))
 	if local_player.get("voxel_world") != null:
 		local_player.voxel_world.apply_network_block(pos, block_id)
+
+func _sync_world_info_to_peers() -> void:
+	if not multiplayer.is_server() or local_player == null:
+		return
+	for peer_id in multiplayer.get_peers():
+		_sync_world_info_to_peer(peer_id)
+
+func _sync_world_info_to_peer(peer_id: int) -> void:
+	if not multiplayer.is_server() or local_player == null:
+		return
+	var world = local_player.get("voxel_world")
+	if world == null:
+		return
+	var info := {
+		"seed": world.world_seed,
+		"dimension": world.dimension_id,
+		"name": world.world_name
+	}
+	_receive_world_info.rpc_id(peer_id, info)
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_world_info(info: Dictionary) -> void:
+	if not info.has("seed") or not info.has("dimension"):
+		return
+	pending_world_info = info.duplicate(true)
+	if local_player != null:
+		_apply_world_info(pending_world_info)
+		pending_world_info.clear()
+
+func _apply_world_info(info: Dictionary) -> void:
+	if local_player == null:
+		return
+	var world = local_player.get("voxel_world")
+	if world == null:
+		return
+	world.set_seed(int(info.get("seed", world.world_seed)))
+	world.world_name = str(info.get("name", world.world_name))
+	world.set_dimension(str(info.get("dimension", world.dimension_id)))
+	world._refresh_chunks(Vector2i(floori(local_player.global_position.x / world.CHUNK_SIZE), floori(local_player.global_position.z / world.CHUNK_SIZE)))
