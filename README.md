@@ -10,6 +10,12 @@ VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Mine
 - Chunk streaming around the player.
 - Grass, dirt, stone, sand, wood, leaves and rare cyan Resonance crystal deposits.
 - Resonance Shard discovery counter when mining crystal deposits.
+- Basic inventory with block collection and a 9-slot hotbar.
+- Starter crafting recipes: 2 stone -> 4 planks, 2 planks -> 1 food.
+- Survival health and hunger with fall damage, hunger drain, and basic regeneration.
+- Death and respawn flow; Hardcore death locks the world.
+- World creation menu with world name, seed, game mode, and starting dimension.
+- A distinct Hell dimension with its own rough terrain profile and dark volcanic materials.
 - First-person and third-person camera toggle (F5).
 - WASD movement, Space jump, Shift sprint.
 - Mouse look, left-click break, right-click place.
@@ -33,6 +39,10 @@ VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Mine
 | Creative | F2 |
 | Hardcore | F3 |
 | Release/capture mouse | Esc |
+| Open inventory | E |
+| Craft | C |
+| Eat food | F |
+| Select hotbar slot | 1-9 |
 
 ## Design direction
 See [GAME_DESIGN.md](GAME_DESIGN.md) for VoxelCraft's original creative identity, Resonance system, game modes, originality rules, and roadmap.
@@ -41,7 +51,7 @@ See [GAME_DESIGN.md](GAME_DESIGN.md) for VoxelCraft's original creative identity
 Open this folder in Godot 4.4.1 or newer and run the project.
 
 ## Important prototype limitations
-This is an early prototype, not a finished game. The current save system stores one default world and block edits; it does not yet provide a world-selection menu or robust save-slot management. Survival health/hunger, a real inventory/hotbar, crafting, full Hardcore death detection, polished Creative flight, water, biomes, creatures, optimized greedy meshing, settings, and Android/Windows export presets remain to be implemented. Block appearance currently uses vertex colors rather than a finished texture atlas.
+This is an early prototype, not a finished game. The current save system stores one default world and block edits; it does not yet provide a world-selection menu or robust save-slot management. The current inventory and crafting loop is an early foundation: stack limits, item icons, drag-and-drop, more recipes, equipment, and a full crafting interface remain pending. Hell currently has a separate terrain/material profile but does not yet include portals, unique creatures, or hazards. Multi-slot world management, water, additional original dimensions, biomes, creatures, optimized greedy meshing, settings, and Android/Windows export presets remain pending. Block appearance currently uses vertex colors rather than a finished texture atlas.
 
 ## Build
 GitHub Actions imports, validates, and smoke-tests the Godot project, then uploads a source artifact. Android and Windows exports will be added after export templates and platform build configuration are verified.
