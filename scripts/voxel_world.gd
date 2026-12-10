@@ -4,6 +4,8 @@ class_name VoxelWorld
 const CHUNK_SIZE := 16
 const VIEW_DISTANCE := 2
 const WORLD_HEIGHT := 48
+const SAVE_DIR := "user://worlds"
+const SAVE_FILE := "user://worlds/default_world.json"
 
 const FACE_DATA := [
 	{"n": Vector3i(1, 0, 0), "v": [Vector3(1,0,0), Vector3(1,1,0), Vector3(1,1,1), Vector3(1,0,1)]},
@@ -14,6 +16,7 @@ const FACE_DATA := [
 	{"n": Vector3i(0, 0, -1), "v": [Vector3(0,0,0), Vector3(0,1,0), Vector3(1,1,0), Vector3(1,0,0)]}
 ]
 
+var world_seed := 481516
 var noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var edits: Dictionary = {}
@@ -22,13 +25,21 @@ var last_center := Vector2i(999999, 999999)
 var block_material := StandardMaterial3D.new()
 
 func _ready() -> void:
-	noise.seed = 481516
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	noise.frequency = 0.018
+	_configure_noise()
 	block_material.vertex_color_use_as_albedo = true
 	block_material.roughness = 0.92
 	block_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	block_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+
+func _configure_noise() -> void:
+	noise.seed = world_seed
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 0.018
+
+func set_seed(value: int) -> void:
+	world_seed = value
+	_configure_noise()
+	last_center = Vector2i(999999, 999999)
 
 func _process(_delta: float) -> void:
 	if player == null:
@@ -75,7 +86,12 @@ func get_block(pos: Vector3i) -> int:
 	return _base_block(pos)
 
 func set_block(pos: Vector3i, block_id: int) -> void:
-	edits[pos] = block_id
+	if pos.y < 0 or pos.y >= WORLD_HEIGHT:
+		return
+	if block_id == _base_block(pos):
+		edits.erase(pos)
+	else:
+		edits[pos] = block_id
 	var key := Vector3i(floori(float(pos.x) / CHUNK_SIZE), floori(float(pos.y) / CHUNK_SIZE), floori(float(pos.z) / CHUNK_SIZE))
 	_rebuild_chunk(key)
 	var local := Vector3i(pos.x - key.x * CHUNK_SIZE, pos.y - key.y * CHUNK_SIZE, pos.z - key.z * CHUNK_SIZE)
@@ -87,9 +103,10 @@ func set_block(pos: Vector3i, block_id: int) -> void:
 	if local.z == CHUNK_SIZE - 1: _rebuild_chunk(key + Vector3i(0,0,1))
 
 func _rebuild_chunk(key: Vector3i) -> void:
-	if chunks.has(key):
-		chunks[key].queue_free()
-		chunks.erase(key)
+	if not chunks.has(key):
+		return
+	chunks[key].queue_free()
+	chunks.erase(key)
 	_build_chunk(key)
 
 func _build_chunk(key: Vector3i) -> void:
@@ -140,6 +157,56 @@ func _build_chunk(key: Vector3i) -> void:
 	collision.shape = mesh.create_trimesh_shape()
 	body.add_child(collision)
 	chunks[key] = instance
+
+func save_world(player_position: Vector3, game_mode: String, hardcore_locked: bool) -> bool:
+	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		push_error("VoxelCraft: Could not create save directory.")
+		return false
+	var edit_rows: Array[Dictionary] = []
+	for pos in edits:
+		edit_rows.append({"x": pos.x, "y": pos.y, "z": pos.z, "id": int(edits[pos])})
+	var payload := {
+		"format_version": 1,
+		"world_name": "VoxelCraft World",
+		"seed": world_seed,
+		"game_mode": game_mode,
+		"player_position": [player_position.x, player_position.y, player_position.z],
+		"hardcore_locked": hardcore_locked,
+		"edits": edit_rows
+	}
+	var file := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
+	if file == null:
+		push_error("VoxelCraft: Could not open world save file.")
+		return false
+	file.store_string(JSON.stringify(payload))
+	file.close()
+	return true
+
+func load_world() -> Dictionary:
+	if not FileAccess.file_exists(SAVE_FILE):
+		return {}
+	var file := FileAccess.open(SAVE_FILE, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("format_version", 0)) != 1:
+		push_warning("VoxelCraft: Save file is invalid or unsupported.")
+		return {}
+	var rows: Variant = parsed.get("edits", [])
+	if typeof(rows) != TYPE_ARRAY:
+		return {}
+	edits.clear()
+	for row in rows:
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		var pos := Vector3i(int(row.get("x", 0)), int(row.get("y", 0)), int(row.get("z", 0)))
+		edits[pos] = int(row.get("id", 0))
+	world_seed = int(parsed.get("seed", world_seed))
+	_configure_noise()
+	last_center = Vector2i(999999, 999999)
+	return parsed
 
 func _block_color(block_id: int) -> Color:
 	match block_id:
