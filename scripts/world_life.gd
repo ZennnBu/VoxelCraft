@@ -67,9 +67,8 @@ func _process(delta: float) -> void:
 				target = actor.global_position + Vector3(rng.randf_range(-5, 5), 0, rng.randf_range(-5, 5))
 				data["target"] = target
 			direction = (target - actor.global_position).normalized()
-		actor.global_position += direction * (2.4 if hostile else 1.0) * delta
 		if direction.length() > 0.1:
-			actor.look_at(actor.global_position + direction, Vector3.UP)
+			_walk_actor(actor, direction, (2.4 if hostile else 1.0), delta)
 		if hostile and distance < 1.7:
 			var timer := float(data.get("damage_timer", 0.0)) + delta
 			if timer >= 1.5:
@@ -90,9 +89,45 @@ func _process(delta: float) -> void:
 		var direction := target - actor.global_position
 		direction.y = 0.0
 		if direction.length() > 0.1:
-			actor.global_position += direction.normalized() * delta * 0.65
-			actor.look_at(actor.global_position + direction, Vector3.UP)
+			_walk_actor(actor, direction, 0.65, delta)
 		villagers[index] = villager
+
+func _walk_actor(actor: Node3D, direction: Vector3, speed: float, delta: float) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.length_squared() < 0.001:
+		return
+	var next_position := actor.global_position + flat.normalized() * speed * delta
+	var x := floori(next_position.x)
+	var z := floori(next_position.z)
+	var ground := world._terrain_height(x, z)
+	if ground <= 12 or ground >= world.WORLD_HEIGHT - 2:
+		return
+	if world.get_block(Vector3i(x, ground, z)) == 18:
+		return
+	next_position.y = move_toward(next_position.y, float(ground + 1), 8.0 * delta)
+	actor.global_position = next_position
+	actor.look_at(actor.global_position + flat, Vector3.UP)
+
+func trade_with_villager() -> String:
+	if player == null:
+		return "No player available."
+	var nearest: Node3D = null
+	var nearest_distance := 4.5
+	for villager in villagers:
+		var actor: Node3D = villager.get("node")
+		if actor == null or not is_instance_valid(actor):
+			continue
+		var distance := actor.global_position.distance_to(player.global_position)
+		if distance < nearest_distance:
+			nearest = actor
+			nearest_distance = distance
+	if nearest == null:
+		return "No villager nearby. Get closer."
+	if not player.has_item(3, 3):
+		return "Villager trade: need 3 stone (item 3)."
+	player.remove_item(3, 3)
+	player.add_item(9, 2)
+	return "Trade complete: 3 stone exchanged for 2 food!"
 
 func _spawn_villager() -> void:
 	if world == null or player == null or villagers.size() >= 4:
@@ -103,7 +138,10 @@ func _spawn_villager() -> void:
 	var z := floori(player.global_position.z + sin(angle) * radius)
 	if world._biome_at(x, z) not in ["Plains", "Forest"]:
 		return
-	var y := world._terrain_height(x, z) + 1
+	var ground := world._terrain_height(x, z)
+	var y := ground + 1
+	if ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18:
+		return
 	var actor := Node3D.new()
 	actor.name = "WayfarerVillager"
 	var body := MeshInstance3D.new()
@@ -137,8 +175,9 @@ func _spawn_creature(hostile: bool) -> void:
 	var radius := rng.randf_range(9.0, 18.0)
 	var x := floori(player.global_position.x + cos(angle) * radius)
 	var z := floori(player.global_position.z + sin(angle) * radius)
-	var y := world._terrain_height(x, z) + 1
-	if y >= world.WORLD_HEIGHT - 2:
+	var ground := world._terrain_height(x, z)
+	var y := ground + 1
+	if y >= world.WORLD_HEIGHT - 2 or ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18:
 		return
 	var actor := Node3D.new()
 	actor.name = "AshStalker" if hostile else "MossGrazer"
