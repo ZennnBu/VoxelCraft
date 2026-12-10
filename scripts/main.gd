@@ -9,40 +9,22 @@ var player
 var hud
 var game_mode := "Survival"
 var hardcore_locked := false
+var world_started := false
+var selected_dimension := "Overworld"
+var menu_layer: CanvasLayer
 
 func _ready() -> void:
 	_setup_environment()
-	world = WorldScript.new()
-	world.name = "VoxelWorld"
-	add_child(world)
-	player = PlayerScript.new()
-	player.name = "Player"
-	add_child(player)
-	player.global_position = Vector3(8, 30, 8)
-	player.voxel_world = world
-	player.set_game_mode(game_mode)
-	world.player = player
-	var saved: Dictionary = world.load_world()
-	if not saved.is_empty():
-		game_mode = str(saved.get("game_mode", "Survival"))
-		hardcore_locked = bool(saved.get("hardcore_locked", false))
-		var saved_position: Array = saved.get("player_position", [8.0, 30.0, 8.0])
-		if saved_position.size() == 3:
-			player.global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
-	player.set_game_mode(game_mode)
-	player.dead = hardcore_locked
-	hud = HudScript.new()
-	add_child(hud)
-	hud.set_player(player)
-	_update_hud("World loaded • F1 Survival • F2 Creative • F3 Hardcore • F5 camera • F6 save")
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_create_world_menu()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(_delta: float) -> void:
-	if player != null and game_mode == "Hardcore" and not hardcore_locked and player.global_position.y < -20.0:
+	if not world_started or player == null:
+		return
+	if player.dead and game_mode == "Hardcore" and not hardcore_locked:
 		hardcore_locked = true
-		player.dead = true
 		_save_world()
-		_update_hud("HARDCORE WORLD LOCKED — This world is complete.")
+		_update_hud("HARDCORE WORLD LOST — This world is locked.")
 
 func _setup_environment() -> void:
 	var environment := Environment.new()
@@ -66,7 +48,121 @@ func _setup_environment() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
+func _create_world_menu() -> void:
+	menu_layer = CanvasLayer.new()
+	add_child(menu_layer)
+	var background := ColorRect.new()
+	background.color = Color(0.035, 0.045, 0.075, 0.96)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(420, 520)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "VOXELCRAFT"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	box.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "Create a new world"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(subtitle)
+	var name_label := Label.new()
+	name_label.text = "World name"
+	box.add_child(name_label)
+	var world_name := LineEdit.new()
+	world_name.name = "WorldName"
+	world_name.text = "My Voxel World"
+	box.add_child(world_name)
+	var seed_label := Label.new()
+	seed_label.text = "World seed (blank = random)"
+	box.add_child(seed_label)
+	var seed_input := LineEdit.new()
+	seed_input.name = "WorldSeed"
+	seed_input.placeholder_text = "Enter seed"
+	box.add_child(seed_input)
+	var dimension_label := Label.new()
+	dimension_label.text = "Starting dimension"
+	box.add_child(dimension_label)
+	var dimension_picker := OptionButton.new()
+	dimension_picker.name = "DimensionPicker"
+	dimension_picker.add_item("Overworld")
+	dimension_picker.add_item("Hell")
+	box.add_child(dimension_picker)
+	var mode_label := Label.new()
+	mode_label.text = "Game mode"
+	box.add_child(mode_label)
+	var mode_picker := OptionButton.new()
+	mode_picker.name = "ModePicker"
+	mode_picker.add_item("Survival")
+	mode_picker.add_item("Creative")
+	mode_picker.add_item("Hardcore")
+	box.add_child(mode_picker)
+	var create_button := Button.new()
+	create_button.text = "CREATE WORLD"
+	create_button.custom_minimum_size.y = 48
+	create_button.pressed.connect(func():
+		var seed_text := seed_input.text.strip_edges()
+		var seed_value := int(seed_text) if not seed_text.is_empty() else int(Time.get_unix_time_from_system())
+		selected_dimension = dimension_picker.get_item_text(dimension_picker.selected)
+		game_mode = mode_picker.get_item_text(mode_picker.selected)
+		_start_world(false, seed_value, world_name.text.strip_edges())
+	)
+	box.add_child(create_button)
+	var load_button := Button.new()
+	load_button.text = "LOAD SAVED WORLD"
+	load_button.pressed.connect(func(): _start_world(true, 0, ""))
+	box.add_child(load_button)
+
+func _start_world(load_existing: bool, seed_value: int, world_name: String) -> void:
+	if world_started:
+		return
+	world = WorldScript.new()
+	world.name = "VoxelWorld"
+	add_child(world)
+	var saved: Dictionary = {}
+	if load_existing:
+		saved = world.load_world()
+		if saved.is_empty():
+			world.queue_free()
+			world = null
+			return
+		game_mode = str(saved.get("game_mode", "Survival"))
+		selected_dimension = str(saved.get("dimension", "Overworld"))
+		hardcore_locked = bool(saved.get("hardcore_locked", false))
+	else:
+		world.set_seed(seed_value)
+		world.set_dimension(selected_dimension)
+		world.world_name = world_name if not world_name.is_empty() else "My Voxel World"
+	player = PlayerScript.new()
+	player.name = "Player"
+	add_child(player)
+	player.global_position = Vector3(8, 30, 8)
+	if load_existing:
+		var saved_position: Array = saved.get("player_position", [8.0, 30.0, 8.0])
+		if saved_position.size() == 3:
+			player.global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+	player.voxel_world = world
+	player.set_game_mode(game_mode)
+	player.dead = hardcore_locked
+	world.player = player
+	hud = HudScript.new()
+	add_child(hud)
+	hud.set_player(player)
+	world_started = true
+	menu_layer.queue_free()
+	_update_hud("Dimension: %s • F1 Survival • F2 Creative • F3 Hardcore • F5 camera • F6 save • E inventory • C craft" % selected_dimension)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _unhandled_input(event: InputEvent) -> void:
+	if not world_started:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 	if event.is_action_pressed("save_world"):
@@ -80,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_mode("Hardcore")
 
 func _set_mode(value: String) -> void:
-	if hardcore_locked:
+	if hardcore_locked or player.dead:
 		return
 	game_mode = value
 	player.set_game_mode(value)
