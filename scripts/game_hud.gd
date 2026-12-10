@@ -3,6 +3,7 @@ class_name VoxelHud
 
 var status_label: Label
 var resonance_label: Label
+var environment_label: Label
 var stats_label: Label
 var hotbar_label: Label
 var inventory_label: Label
@@ -35,6 +36,7 @@ func _ready() -> void:
 	status_label = _make_label(root, Vector2(16, 12), 15, Color.WHITE)
 	stats_label = _make_label(root, Vector2(16, 38), 16, Color(1.0, 0.55, 0.48))
 	resonance_label = _make_label(root, Vector2(16, 64), 14, Color(0.35, 0.95, 1.0))
+	environment_label = _make_label(root, Vector2(16, 88), 14, Color(0.82, 0.88, 1.0))
 	hotbar_label = _make_label(root, Vector2(0, -42), 17, Color.WHITE)
 	hotbar_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	hotbar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -267,6 +269,10 @@ func _add_recipe_button(caption: String, recipe_id: String) -> void:
 func set_status(value: String) -> void:
 	if status_label:
 		status_label.text = value
+
+func set_world_status(value: String) -> void:
+	if environment_label != null:
+		environment_label.text = value
 
 func _create_mobile_controls(root: Control) -> void:
 	mobile_root = Control.new()
