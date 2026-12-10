@@ -147,8 +147,6 @@ func plant_target(pos: Vector3i) -> bool:
 	if world == null or not player.has_item(34, 1):
 		return false
 	var soil := pos
-	if world.get_block(soil) != 40:
-		soil.y -= 1
 	if world.get_block(soil) != 40 or world.get_block(soil + Vector3i.UP) != 0:
 		return false
 	if not player.remove_item(34, 1):
