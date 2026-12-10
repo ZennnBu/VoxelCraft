@@ -14,7 +14,9 @@ VoxelCraft is an original voxel sandbox adventure for Android and PC. It takes i
 
 - **Overworld:** the primary temperate world with varied terrain and exploration regions.
 - **Hell:** an original hostile volcanic dimension with darker terrain, rough ridges, and its own materials. It is not a direct Nether recreation.
-- Future dimensions must each have distinct terrain generation, palette, atmosphere, hazards, structures, resources, and progression. They must not be reskins or copies of one another.
+- **Skyreach:** a high-altitude realm formed from separated floating islands, pale stone, and open sky.
+- **Deepwild:** a subterranean region with dense cave networks, dark stone, and rare Resonance seams.
+- Every future dimension must keep distinct terrain generation, palette, atmosphere, hazards, structures, resources, and progression. No dimension should be a reskin or copy of another.
 
 ## Game modes
 
@@ -31,7 +33,7 @@ A separate high-stakes world with one life. When the player dies, that world bec
 
 1. Core foundation: procedural chunks, movement, camera, block interaction, save/load.
 2. Playable loop: world creation menu, inventory, 9-slot hotbar, crafting, health/hunger, death/respawn, and Hardcore lifecycle.
-3. World identity: distinct Overworld and Hell foundations, additional original dimensions, biomes, structures, water, and environmental effects.
+3. World identity: distinct Overworld, Hell, Skyreach, and Deepwild foundations, then more original dimensions, biomes, structures, water, and environmental effects.
 4. Living world: original creatures, AI, drops, day/night cycle, weather, and sound.
 5. Polish: texture atlas, optimized meshing, settings, accessibility, mobile/PC input profiles.
 6. Release: verified Android APK and Windows build artifacts, performance profiles, and save compatibility.
