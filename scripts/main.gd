@@ -4,9 +4,9 @@ const PlayerScript = preload("res://scripts/player.gd")
 const WorldScript = preload("res://scripts/voxel_world.gd")
 const HudScript = preload("res://scripts/game_hud.gd")
 
-var world: Node3D
-var player: CharacterBody3D
-var hud: CanvasLayer
+var world
+var player
+var hud
 var game_mode := "Survival"
 var hardcore_locked := false
 
