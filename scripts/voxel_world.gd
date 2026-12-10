@@ -100,8 +100,8 @@ func _process(_delta: float) -> void:
 
 func _refresh_chunks(center: Vector2i) -> void:
 	var wanted: Dictionary = {}
-	for x in range(center.x - view_distance, center.x + VIEW_DISTANCE + 1):
-		for z in range(center.y - VIEW_DISTANCE, center.y + VIEW_DISTANCE + 1):
+	for x in range(center.x - view_distance, center.x + view_distance + 1):
+		for z in range(center.y - view_distance, center.y + view_distance + 1):
 			for y in range(3):
 				var key := Vector3i(x, y, z)
 				wanted[key] = true
