@@ -44,6 +44,8 @@ func _ready() -> void:
 	supabase_auth.name = "SupabaseAuth"
 	add_child(supabase_auth)
 	supabase_auth.auth_result.connect(_on_account_auth_result)
+	supabase_auth.cloud_save_result.connect(_on_cloud_save_result)
+	supabase_auth.cloud_save_received.connect(_on_cloud_save_received)
 	_setup_environment()
 	_create_world_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -306,11 +308,33 @@ func _show_account_dialog() -> void:
 	logout_button.text = "LOGOUT"
 	logout_button.pressed.connect(func(): supabase_auth.sign_out())
 	box.add_child(logout_button)
+	var cloud_upload_button := Button.new()
+	cloud_upload_button.text = "UPLOAD CURRENT WORLD TO CLOUD"
+	cloud_upload_button.pressed.connect(func():
+		if world != null and player != null:
+			_save_world()
+		supabase_auth.upload_cloud_save()
+	)
+	box.add_child(cloud_upload_button)
+	var cloud_download_button := Button.new()
+	cloud_download_button.text = "DOWNLOAD CLOUD WORLD"
+	cloud_download_button.pressed.connect(func(): supabase_auth.download_cloud_save())
+	box.add_child(cloud_download_button)
 	var note := Label.new()
-	note.text = "Email/password account is supported now. Google/Facebook login needs separate OAuth provider setup. Session is memory-only in this first version; cloud saves are not connected yet."
+	note.text = "Email/password + remembered login are supported. Cloud saves need the one-time SQL setup in supabase/migrations/001_player_saves.sql. Google/Facebook OAuth is still pending. Downloaded saves load from the main menu."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
 	window.popup_centered()
+
+func _on_cloud_save_result(success: bool, message: String) -> void:
+	_update_hud(message)
+	if account_status_label != null and is_instance_valid(account_status_label):
+		account_status_label.text = message
+
+func _on_cloud_save_received(success: bool, message: String, _save_data: Dictionary) -> void:
+	_update_hud(message)
+	if account_status_label != null and is_instance_valid(account_status_label):
+		account_status_label.text = message
 
 func _on_account_auth_result(success: bool, message: String, user_id: String, email: String) -> void:
 	if account_status_label == null or not is_instance_valid(account_status_label):
