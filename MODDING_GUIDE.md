@@ -1,67 +1,38 @@
 # VoxelCraft Mods, Shaders & Resource Packs
 
-VoxelCraft uses its own cross-platform extension format. Minecraft Java/Bedrock add-ons are not directly compatible.
+VoxelCraft has its own cross-platform extension format. Minecraft Java/Bedrock add-ons, OptiFine, and Iris packs are not directly compatible.
 
 ## Install locations
+- `user://mods/<folder>/mod.json`
+- `user://resource_packs/<folder>/pack.json`
+- `user://shader_packs/<folder>/*.gdshader`
 
-Create these folders inside VoxelCraft's user data directory:
+## Mods
+Mods use JSON manifests and can declare namespaced blocks, items, recipes, creatures, and dimensions. Arbitrary downloaded scripts are not executed. The loader currently registers definitions; gameplay spawning, crafting integration, and custom block registration are still future integration tasks.
 
-- `mods/<mod-folder>/mod.json`
-- `resource_packs/<pack-folder>/pack.json`
-- `shader_packs/<pack-folder>/*.gdshader`
-
-The managers create the root folders automatically. On Android, use the game's app-specific user data directory; on Windows, use the Godot user data folder shown by the game.
-
-## Data-driven mods
-
-Mods are JSON manifests. They can declare original blocks, items, recipes, creatures, and dimensions. The loader validates IDs and namespaces entries as `mod_id:local_id`.
-
-Example:
+## Resource packs
+Each pack has a `pack.json` manifest. The current renderer integration supports `block_colors`, a mapping from numeric built-in block IDs to hex colors. Example:
 
 ```json
 {
-  "id": "example_crystals",
-  "name": "Example Crystals",
+  "id": "midnight_blocks",
+  "name": "Midnight Blocks",
   "version": "1.0.0",
-  "description": "Adds a sample crystal item and recipe.",
-  "enabled": true,
-  "blocks": [
-    {"id": "azure_ore", "display_name": "Azure Ore", "color": "#35BFD0"}
-  ],
-  "items": [
-    {"id": "azure_shard", "display_name": "Azure Shard", "stack_size": 64}
-  ],
-  "recipes": [
-    {"id": "azure_refining", "input": [{"id": "example_crystals:azure_shard", "count": 2}], "output": {"id": "example_crystals:azure_ore", "count": 1}}
-  ],
-  "creatures": [],
-  "dimensions": []
+  "block_colors": {
+    "1": "#315A42",
+    "3": "#343B52",
+    "7": "#23D9E8"
+  }
 }
 ```
 
-This first loader registers content definitions; gameplay spawning, recipe crafting, and block rendering hooks are being connected in subsequent implementation work. Mods do not execute arbitrary scripts, which is safer for downloaded community content and mobile devices.
-
-## Resource packs
-
-A resource pack has a `pack.json` manifest and may contain:
-
-- `textures/blocks/`
-- `textures/items/`
-- `textures/ui/`
-- `models/`
-- `sounds/`
-
-The current manager discovers packs and stores enabled pack IDs. The renderer still needs its texture-atlas and model/sound override integration before these assets visibly replace in-game content.
+Pack enablement is persisted in `user://resource_pack_settings.cfg`. Active packs are applied in order; later active packs take priority. Full texture atlas, model, UI, and sound replacement is not implemented yet.
 
 ## Shader packs
+Use Godot `.gdshader` files, not Minecraft OptiFine/Iris shader formats. The game discovers built-in and user shader files, can compile them into `ShaderMaterial`, and applies the selected shader material to generated chunk meshes. The selected shader is stored in `user://shader_settings.cfg`. Shader support depends on the target GPU and renderer; mobile-friendly variants are recommended.
 
-Place Godot `.gdshader` files under a shader pack folder. The shader manager discovers them, compiles them on demand, and can create a `ShaderMaterial` for compatible surfaces. Shader effects must use Godot's shader language, not Minecraft OptiFine/Iris shader formats.
-
-Android devices can use lightweight shader variants. Expensive screen-space effects and high shadow settings should remain optional.
-
-## Compatibility and safety
-
-- Only use original or properly licensed assets.
-- Mods are namespaced to avoid ID collisions.
+## Safety and compatibility
+- Use original or properly licensed assets.
+- Mods are namespaced to avoid content ID collisions.
 - Do not install unknown executable scripts from untrusted sources.
-- Shader packs are platform-dependent and may need separate mobile and desktop variants.
+- Android and desktop shader variants may need separate tuning.
