@@ -3,7 +3,7 @@ class_name VoxelHud
 
 var status_label: Label
 var crosshair: Label
-var player: Node
+var player
 var mobile_root: Control
 var joystick_origin := Vector2.ZERO
 var joystick_touch := -1
@@ -45,6 +45,7 @@ func _create_mobile_controls(root: Control) -> void:
 	mobile_root = Control.new()
 	mobile_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mobile_root.mouse_filter = Control.MOUSE_FILTER_PASS
+	mobile_root.visible = OS.has_feature("mobile")
 	root.add_child(mobile_root)
 	var joy := ColorRect.new()
 	joy.color = Color(0.12, 0.16, 0.2, 0.34)
