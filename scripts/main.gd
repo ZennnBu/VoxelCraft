@@ -173,7 +173,7 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 	player = PlayerScript.new()
 	player.name = "Player"
 	add_child(player)
-	player.global_position = Vector3(8, 30, 8)
+	player.global_position = world.get_spawn_position()
 	if load_existing:
 		var saved_position: Array = saved.get("player_position", [8.0, 30.0, 8.0])
 		if saved_position.size() == 3:
