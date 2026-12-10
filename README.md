@@ -12,7 +12,14 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Overworld, Hell, Skyreach, and Deepwild dimension terrain foundations.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON save/load foundation and GitHub Actions Godot validation workflow.
-- Early ENet multiplayer foundation: host/join UI, up to 8 players, remote player avatars, player transform sync, shared world seed/dimension metadata, and synchronized block edits.
+- Early ENet multiplayer foundation: host/join UI, up to 8 players, custom player names, remote avatars, movement sync, shared world metadata, synchronized block edits, chat, and periodic player health/hunger/inventory-stat snapshots.
+
+## Multiplayer prototype
+- Open Multiplayer from the world menu, set a display name, then host or join using IP/hostname and UDP port `24567`.
+- In-world chat appears when connected; press Enter in the chat input to send a message.
+- Player health, hunger, Resonance count, and inventory snapshots are periodically replicated for multiplayer UI/gameplay expansion.
+- Same-Wi-Fi sessions can use the host device's local IP. Internet play may need UDP port forwarding or a trusted VPN/LAN tunnel.
+- This remains an early prototype: no authentication, secure dedicated server, server browser/relay, chunk streaming, full inventory authority, entity sync, or production anti-cheat yet. Not build-tested.
 
 ## Mods, resource packs and shaders
 - JSON data-driven mod discovery and namespaced content registries for blocks, items, recipes, creatures, and dimensions.
