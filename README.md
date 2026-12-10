@@ -7,7 +7,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 ## Current prototype
 - Seeded procedural terrain across a world border extending 1,200,000 blocks from the center in each horizontal direction (2,400,001 block coordinates per axis, inclusive), streamed 16×16×16 chunks around the player, and visible-face culling. Only nearby chunks are loaded; the full world is not held in memory.
 - Basic blocks, block breaking/placing, Resonance crystal deposits, and shard counter.
-- Survival, Creative, and Hardcore foundations; basic inventory, hotbar, crafting, health and hunger.
+- Survival, Creative, and Hardcore foundations; basic inventory, hotbar, crafting, health and hunger. Swimming consumes a 10-second oxygen reserve; surfacing restores air, and staying submerged too long causes periodic damage.
 - World creation menu with world name, seed, mode, and starting dimension.
 - Overworld biomes: Plains, Forest, Highlands, Dunes, and Frostlands, each with distinct terrain height profiles and surface block palettes; Hell, Skyreach, and Deepwild dimension terrain foundations.
 - Seeded Overworld cave pockets, static shallow-water blocks below the sea line, trees with chunk-edge-aware placement, and rare stone waymarkers. Water is static (no fluid flow), but the player can now swim with slower horizontal movement and buoyancy while submerged.
@@ -23,7 +23,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Open Multiplayer from the world menu, set a display name, then host or join using IP/hostname and UDP port `24567`.
 - In-world chat appears when connected; press Enter in the chat input to send a message.
 - When a player joins an already-running host world, the host sends the existing edited blocks in small reliable batches so late joiners can catch up with prior building/mining.
-- Player health, hunger, Resonance count, and inventory snapshots are periodically replicated for multiplayer UI/gameplay expansion. Creature entities and their combat state are currently local-only.
+- Player health, hunger, Resonance count, and all 19 inventory slots are periodically replicated; incoming snapshots validate numeric ranges and inventory values. Creature entities and their combat state are currently local-only.
 - Same-Wi-Fi sessions can use the host device's local IP. Internet play may need UDP port forwarding or a trusted VPN/LAN tunnel.
 - Block edits are checked against the server's latest reported player position (7-block reach) and limited to one request per 80 ms per player. Movement packets are checked for finite, bounded values. These are basic abuse checks, not authoritative movement simulation or production anti-cheat.
 - This remains an early prototype: Supabase account authentication is currently email/password only; Google/Facebook OAuth still needs provider and app callback configuration. Remembered sessions use the app private storage. Cloud world saves require running the supplied SQL migration in the Supabase SQL Editor and enabling Email auth. No secure dedicated server, server browser/relay, chunk streaming, full inventory authority, entity sync, or production anti-cheat yet. Not build-tested.
