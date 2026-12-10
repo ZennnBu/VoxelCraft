@@ -21,6 +21,7 @@ var display_name := "Player"
 var player_names: Dictionary = {}
 var remote_player_stats: Dictionary = {}
 var stats_clock := 0.0
+var pending_edit_rows: Array = []
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -67,6 +68,9 @@ func set_local_player(value: Node3D) -> void:
 	if not pending_world_info.is_empty():
 		_apply_world_info(pending_world_info)
 		pending_world_info.clear()
+	if not pending_edit_rows.is_empty() and local_player.get("voxel_world") != null:
+		local_player.voxel_world.apply_network_edit_snapshot(pending_edit_rows)
+		pending_edit_rows.clear()
 	if connected and multiplayer.is_server():
 		_set_profile(multiplayer.get_unique_id(), display_name)
 		_broadcast_profile(multiplayer.get_unique_id(), display_name)
@@ -234,6 +238,7 @@ func _sync_world_info_to_peer(peer_id: int) -> void:
 		"name": world.world_name
 	}
 	_receive_world_info.rpc_id(peer_id, info)
+	_send_world_edits_to_peer(peer_id)
 
 @rpc("authority", "call_remote", "reliable")
 func _receive_world_info(info: Dictionary) -> void:
@@ -243,6 +248,35 @@ func _receive_world_info(info: Dictionary) -> void:
 	if local_player != null:
 		_apply_world_info(pending_world_info)
 		pending_world_info.clear()
+
+
+func _send_world_edits_to_peer(peer_id: int) -> void:
+	if not multiplayer.is_server() or local_player == null:
+		return
+	var world = local_player.get("voxel_world")
+	if world == null:
+		return
+	var rows: Array = []
+	for pos in world.edits:
+		rows.append({"x": pos.x, "y": pos.y, "z": pos.z, "id": int(world.edits[pos])})
+	if rows.is_empty():
+		_receive_world_edit_batch.rpc_id(peer_id, [], true)
+		return
+	for start in range(0, rows.size(), 80):
+		var batch: Array = rows.slice(start, mini(start + 80, rows.size()))
+		_receive_world_edit_batch.rpc_id(peer_id, batch, start + 80 >= rows.size())
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_world_edit_batch(rows: Array, is_last: bool) -> void:
+	if rows.size() > 80:
+		return
+	for row in rows:
+		if row is Dictionary:
+			pending_edit_rows.append(row)
+	if is_last:
+		if local_player != null and local_player.get("voxel_world") != null:
+			local_player.voxel_world.apply_network_edit_snapshot(pending_edit_rows)
+		pending_edit_rows.clear()
 
 func _apply_world_info(info: Dictionary) -> void:
 	if local_player == null:
