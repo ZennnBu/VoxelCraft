@@ -5,7 +5,7 @@ An original voxel sandbox adventure for Android and Windows PC, built with Godot
 VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft clone. It uses original assets, world identity, creatures, UI, crafting progression, and the Resonance exploration mechanic.
 
 ## Current prototype
-- Seeded procedural terrain, streamed 16×16×16 chunks, and visible-face culling.
+- Seeded procedural terrain across a world border extending 1,200,000 blocks from the center in each horizontal direction (2,400,001 block coordinates per axis, inclusive), streamed 16×16×16 chunks around the player, and visible-face culling. Only nearby chunks are loaded; the full world is not held in memory.
 - Basic blocks, block breaking/placing, Resonance crystal deposits, and shard counter.
 - Survival, Creative, and Hardcore foundations; basic inventory, hotbar, crafting, health and hunger.
 - World creation menu with world name, seed, mode, and starting dimension.
