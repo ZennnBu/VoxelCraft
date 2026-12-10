@@ -510,6 +510,10 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 		player.hunger = float(saved.get("player_hunger", 20.0))
 		player.resonance_shards = int(saved.get("resonance_shards", 0))
 		player.tool_durability = clampi(int(saved.get("tool_durability", 100)), 0, player.tool_max_durability)
+		var saved_tool_durability: Dictionary = saved.get("tool_durability_by_id", {})
+		for tool_id in player.tool_durability_by_id.keys():
+			player.tool_durability_by_id[tool_id] = clampi(int(saved_tool_durability.get(str(tool_id), saved_tool_durability.get(tool_id, player.tool_durability_by_id[tool_id]))), 0, int({22: 100, 25: 80, 26: 160, 27: 240}[tool_id]))
+		player.armor_durability = clampi(int(saved.get("armor_durability", 120)), 0, player.armor_max_durability)
 		player.has_bed_spawn = bool(saved.get("has_bed_spawn", false))
 		var bed_spawn: Array = saved.get("bed_spawn_position", [])
 		if bed_spawn.size() == 3:

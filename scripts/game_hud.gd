@@ -109,8 +109,9 @@ func _process(_delta: float) -> void:
 	if not player.interaction_message.is_empty():
 		status_label.text = player.interaction_message
 	resonance_label.text = "Resonance Shards: %d" % int(player.resonance_shards)
-	if player.selected_block == 22 and player.has_item(22, 1):
-		resonance_label.text += "    Stone Tool: %d/%d" % [player.tool_durability, player.tool_max_durability]
+	if player.tool_durability_by_id.has(player.selected_block) and player.has_item(player.selected_block, 1):
+		var maximum := int({22: 100, 25: 80, 26: 160, 27: 240}[player.selected_block])
+		resonance_label.text += "    Tool: %d/%d" % [int(player.tool_durability_by_id[player.selected_block]), maximum]
 	var slots := PackedStringArray()
 	for i in range(player.HOTBAR_SIZE):
 		var marker := "[" if i == player.selected_slot else " "
@@ -126,7 +127,7 @@ func _process(_delta: float) -> void:
 		var panel_open := player.inventory_open or player.crafting_open
 		inventory_panel.visible = panel_open
 		if panel_open:
-			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids, "|", player.selected_slot, "|", player.armor_equipped, "|", player.game_mode, "|", player.tool_durability)
+			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids, "|", player.selected_slot, "|", player.armor_equipped, "|", player.game_mode, "|", player.tool_durability, "|", player.tool_durability_by_id, "|", player.armor_durability)
 			if signature != inventory_signature:
 				inventory_signature = signature
 				_refresh_inventory_panel()
@@ -179,8 +180,11 @@ func _refresh_inventory_panel() -> void:
 	inventory_contents.add_child(tabs)
 	var hint := Label.new()
 	hint.text = "Tap an item to move it into the selected hotbar slot." if not player.crafting_open else "Recipes consume ingredients only when all costs are available."
-	if not player.crafting_open and player.has_item(22, 1):
-		hint.text += "  Stone Tool durability: %d/%d" % [player.tool_durability, player.tool_max_durability]
+	if not player.crafting_open and player.tool_durability_by_id.has(player.selected_block) and player.has_item(player.selected_block, 1):
+		var maximum := int({22: 100, 25: 80, 26: 160, 27: 240}[player.selected_block])
+		hint.text += "  Selected tool durability: %d/%d" % [int(player.tool_durability_by_id[player.selected_block]), maximum]
+	if not player.crafting_open and player.armor_equipped:
+		hint.text += "  Armor durability: %d/%d" % [player.armor_durability, player.armor_max_durability]
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inventory_contents.add_child(hint)
 	if not player.crafting_open:
@@ -236,6 +240,9 @@ func _refresh_inventory_panel() -> void:
 		_add_recipe_button("Travel Rations  •  2 Food + 1 Soil", "travel_rations")
 		_add_recipe_button("Seed Bundle  •  1 Food + 1 Plank", "seed_bundle")
 		_add_recipe_button("Field Armor  •  5 Stone + 3 Planks", "field_armor")
+		_add_recipe_button("Wood Tool  •  3 Wood + 2 Planks", "wood_tool")
+		_add_recipe_button("Ember Tool  •  4 Ember Ore + 2 Planks", "ember_tool")
+		_add_recipe_button("Resonance Pickaxe  •  5 Resonance + 2 Ember Ore + 2 Planks", "resonance_pickaxe")
 	var close_button := Button.new()
 	close_button.text = "CLOSE"
 	close_button.pressed.connect(func():
@@ -251,6 +258,7 @@ func _item_name(item_id: int) -> String:
 		11: "Ember Ore", 12: "Cloudstone", 13: "Sky Crystal", 14: "Deepstone",
 		15: "Snow", 16: "Forest Grass", 17: "Waymarker", 18: "Water",
 		19: "Log", 20: "Foliage", 22: "Stone Tool", 23: "Resonance Lamp",
+		25: "Wood Tool", 26: "Ember Tool", 27: "Resonance Pickaxe",
 		24: "Travel Rations", 31: "Cottage Stone", 32: "Roof", 33: "Table",
 		34: "Seeds", 35: "Field Armor", 37: "Bed", 40: "Farmland",
 		41: "Sprout", 42: "Growing Crop", 43: "Mature Crop"

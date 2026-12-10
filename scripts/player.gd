@@ -35,8 +35,8 @@ var health := MAX_HEALTH
 var hunger := MAX_HUNGER
 var oxygen := MAX_OXYGEN
 var drowning_clock := 0.0
-var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,22,23,24,34,35]
-var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0]
+var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,22,23,24,34,35,25,26,27]
+var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0]
 var armor_equipped := false
 var swimming := false
 var interaction_message := ""
@@ -49,6 +49,9 @@ var crafting_open := false
 var gameplay_manager
 var tool_max_durability := 100
 var tool_durability := 100
+var tool_durability_by_id: Dictionary = {22: 100, 25: 80, 26: 160, 27: 240}
+var armor_max_durability := 120
+var armor_durability := 120
 var bed_spawn_position := Vector3.ZERO
 var has_bed_spawn := false
 
@@ -233,7 +236,13 @@ func _get_target_block() -> Vector3i:
 func take_damage(amount: float) -> void:
 	if dead or game_mode == "Creative":
 		return
-	var final_damage := amount * (0.65 if armor_equipped else 1.0)
+	var final_damage := amount
+	if armor_equipped:
+		final_damage *= 0.65
+		armor_durability = maxi(0, armor_durability - maxi(1, ceili(amount)))
+		if armor_durability <= 0:
+			armor_equipped = false
+			interaction_message = "Field Armor broke! Craft a replacement."
 	health = maxf(0.0, health - final_damage)
 	stats_changed.emit()
 	if health <= 0.0:
@@ -281,6 +290,8 @@ func eat_food() -> bool:
 		return false
 	inventory_counts[index] -= 1
 	hunger = minf(MAX_HUNGER, hunger + 6.0)
+	health = minf(MAX_HEALTH, health + 2.0)
+	interaction_message = "Ate food: +6 hunger, +2 health."
 	stats_changed.emit()
 	return true
 
@@ -288,8 +299,10 @@ func add_item(block_id: int, amount: int = 1) -> void:
 	var index := inventory_ids.find(block_id)
 	if index < 0:
 		return
-	if block_id == 22 and inventory_counts[index] <= 0:
-		tool_durability = tool_max_durability
+	if block_id in tool_durability_by_id and inventory_counts[index] <= 0:
+		tool_durability_by_id[block_id] = int({22: 100, 25: 80, 26: 160, 27: 240}[block_id])
+		if block_id == 22:
+			tool_durability = tool_max_durability
 	inventory_counts[index] += amount
 	stats_changed.emit()
 
@@ -302,21 +315,31 @@ func remove_item(block_id: int, amount: int) -> bool:
 		return false
 	var index := inventory_ids.find(block_id)
 	inventory_counts[index] -= amount
-	if block_id == 22 and inventory_counts[index] <= 0:
-		tool_durability = 0
+	if block_id in tool_durability_by_id and inventory_counts[index] <= 0:
+		tool_durability_by_id[block_id] = 0
+		if block_id == 22:
+			tool_durability = 0
 	stats_changed.emit()
 	return true
 
 func _damage_selected_tool() -> void:
-	if selected_block != 22 or not has_item(22, 1) or game_mode == "Creative":
+	if not tool_durability_by_id.has(selected_block) or not has_item(selected_block, 1) or game_mode == "Creative":
 		return
-	tool_durability = maxi(0, tool_durability - 1)
-	if tool_durability == 0:
-		remove_item(22, 1)
-		interaction_message = "Stone Tool broke! Craft another one."
+	var durability := maxi(0, int(tool_durability_by_id[selected_block]) - 1)
+	tool_durability_by_id[selected_block] = durability
+	if selected_block == 22:
+		tool_durability = durability
+	var tool_name := _tool_name(selected_block)
+	var maximum := int({22: 100, 25: 80, 26: 160, 27: 240}[selected_block])
+	if durability == 0:
+		remove_item(selected_block, 1)
+		interaction_message = "%s broke! Craft another one." % tool_name
 	else:
-		interaction_message = "Stone Tool durability: %d/%d" % [tool_durability, tool_max_durability]
+		interaction_message = "%s durability: %d/%d" % [tool_name, durability, maximum]
 	stats_changed.emit()
+
+func _tool_name(item_id: int) -> String:
+	return str({22: "Stone Tool", 25: "Wood Tool", 26: "Ember Tool", 27: "Resonance Pickaxe"}.get(item_id, "Tool"))
 
 func _is_placeable_block(block_id: int) -> bool:
 	return block_id in [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 33, 37, 40, 41, 42, 43]

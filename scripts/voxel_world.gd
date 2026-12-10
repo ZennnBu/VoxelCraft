@@ -367,6 +367,8 @@ func save_world(player_position: Vector3, game_mode: String, hardcore_locked: bo
 		"selected_slot": player.selected_slot if player != null else 0,
 		"resonance_shards": player.resonance_shards if player != null else 0,
 		"tool_durability": player.tool_durability if player != null else 100,
+		"tool_durability_by_id": player.tool_durability_by_id if player != null else {22: 100, 25: 80, 26: 160, 27: 240},
+		"armor_durability": player.armor_durability if player != null else 120,
 		"has_bed_spawn": player.has_bed_spawn if player != null else false,
 		"bed_spawn_position": [player.bed_spawn_position.x, player.bed_spawn_position.y, player.bed_spawn_position.z] if player != null else [],
 		"crop_growth": crop_growth,

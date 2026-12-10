@@ -18,7 +18,10 @@ var recipes := {
 	"resonance_lamp": {"cost": {7: 2, 8: 2}, "output": 23, "amount": 1},
 	"travel_rations": {"cost": {9: 2, 4: 1}, "output": 24, "amount": 3},
 	"seed_bundle": {"cost": {9: 1, 8: 1}, "output": 34, "amount": 4},
-	"field_armor": {"cost": {3: 5, 8: 3}, "output": 35, "amount": 1}
+	"field_armor": {"cost": {3: 5, 8: 3}, "output": 35, "amount": 1},
+	"wood_tool": {"cost": {5: 3, 8: 2}, "output": 25, "amount": 1},
+	"ember_tool": {"cost": {11: 4, 8: 2}, "output": 26, "amount": 1},
+	"resonance_pickaxe": {"cost": {7: 5, 11: 2, 8: 2}, "output": 27, "amount": 1}
 }
 
 func configure(target_world, target_player, _mode: String, saved_crop_growth: Array = [], saved_villagers: Array = []) -> void:
@@ -75,6 +78,9 @@ func _process(delta: float) -> void:
 		var direction := Vector3.ZERO
 		if hostile and distance < 15.0:
 			direction = (player.global_position - actor.global_position).normalized()
+		elif not hostile and float(data.get("flee_timer", 0.0)) > 0.0:
+			data["flee_timer"] = maxf(0.0, float(data["flee_timer"]) - delta)
+			direction = (actor.global_position - player.global_position).normalized()
 		else:
 			var target: Vector3 = data.get("target", actor.global_position)
 			if actor.global_position.distance_to(target) < 1.2:
@@ -82,7 +88,8 @@ func _process(delta: float) -> void:
 				data["target"] = target
 			direction = (target - actor.global_position).normalized()
 		if direction.length() > 0.1:
-			_walk_actor(actor, direction, (2.4 if hostile else 1.0), delta)
+			var creature_speed := 2.8 if hostile else (2.2 if float(data.get("flee_timer", 0.0)) > 0.0 else 1.0)
+			_walk_actor(actor, direction, creature_speed, delta)
 		if hostile and distance < 1.7:
 			var timer := float(data.get("damage_timer", 0.0)) + delta
 			if timer >= 1.5:
@@ -320,6 +327,8 @@ func player_attack() -> void:
 		player.interaction_message = "Moss Grazer defeated: +1 ration." if not hostile else "Ash Stalker defeated: +1 Resonance Shard."
 		creatures.remove_at(closest_index)
 	else:
+		if not bool(data.get("hostile", false)):
+			data["flee_timer"] = 5.0
 		creatures[closest_index] = data
 		player.interaction_message = "Creature hit! %d/%d HP" % [int(data["health"]), int(data.get("max_health", 5))]
 
@@ -387,10 +396,14 @@ func harvest_target(pos: Vector3i) -> bool:
 	if world == null or world.get_block(pos) != 43:
 		return false
 	world.set_block(pos, 0)
-	player.add_item(9, 2)
+	var food_yield := 2
+	if rng.randf() < 0.35:
+		food_yield += 1
+	player.add_item(9, food_yield)
 	player.add_item(34, 1)
+	player.interaction_message = "Harvested crop: %d food + 1 seed." % food_yield
 	crop_timers.erase(pos)
 	return true
 
 func get_recipe_list() -> Array[String]:
-	return ["stone_tool", "resonance_lamp", "travel_rations", "seed_bundle", "field_armor"]
+	return ["stone_tool", "resonance_lamp", "travel_rations", "seed_bundle", "field_armor", "wood_tool", "ember_tool", "resonance_pickaxe"]
