@@ -516,7 +516,7 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 	world_life = WorldLifeScript.new()
 	world_life.name = "WorldLife"
 	add_child(world_life)
-	world_life.configure(world, player, game_mode, saved.get("crop_growth", []))
+	world_life.configure(world, player, game_mode, saved.get("crop_growth", []), saved.get("villagers", []))
 	player.gameplay_manager = world_life
 	hud = HudScript.new()
 	add_child(hud)
@@ -596,7 +596,8 @@ func _save_world() -> bool:
 		_update_hud("Save failed • No active world")
 		return false
 	var crop_growth: Array = world_life.get_crop_save_data() if world_life != null else []
-	if world.save_world(player.global_position, game_mode, hardcore_locked, crop_growth):
+	var villager_data: Array = world_life.get_villager_save_data() if world_life != null else []
+	if world.save_world(player.global_position, game_mode, hardcore_locked, crop_growth, villager_data):
 		_update_hud("World saved • Mode: " + game_mode)
 		return true
 	_update_hud("Save failed • Check device storage")
