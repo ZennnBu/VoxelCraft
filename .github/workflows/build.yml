@@ -1,0 +1,43 @@
+name: VoxelCraft Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Godot project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Import and validate project
+        run: godot --headless --path . --editor --quit
+
+      - name: Main scene smoke test
+        run: timeout 45s godot --headless --path . --quit-after 180
+
+      - name: Upload source project
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoxelCraft-source
+          path: |
+            project.godot
+            scenes/
+            scripts/
+            icon.svg
+            README.md
+            .github/
+          if-no-files-found: error
+          retention-days: 14
