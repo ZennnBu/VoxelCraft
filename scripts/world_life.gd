@@ -11,6 +11,8 @@ var spawn_clock := 0.0
 var attack_cooldown := 0.0
 var crop_clock := 0.0
 var crop_timers: Dictionary = {}
+var villagers: Array[Dictionary] = []
+var villager_clock := 0.0
 var recipes := {
 	"stone_tool": {"cost": {3: 3, 8: 1}, "output": 22, "amount": 1},
 	"resonance_lamp": {"cost": {7: 2, 8: 2}, "output": 23, "amount": 1},
@@ -29,6 +31,8 @@ func configure(target_world, target_player, _mode: String) -> void:
 			crop_timers[crop_pos] = 0.0
 	for index in range(5):
 		_spawn_creature(index >= 3)
+	for index in range(2):
+		_spawn_villager()
 
 func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player) or player.dead:
@@ -39,6 +43,10 @@ func _process(delta: float) -> void:
 		crop_clock = 0.0
 		_grow_crops()
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	villager_clock += delta
+	if villager_clock >= 45.0 and villagers.size() < 4:
+		villager_clock = 0.0
+		_spawn_villager()
 	if spawn_clock >= 18.0 and creatures.size() < MAX_CREATURES:
 		spawn_clock = 0.0
 		_spawn_creature(rng.randf() < 0.35)
@@ -69,6 +77,58 @@ func _process(delta: float) -> void:
 				timer = 0.0
 			data["damage_timer"] = timer
 		creatures[index] = data
+	for index in range(villagers.size() - 1, -1, -1):
+		var villager: Dictionary = villagers[index]
+		var actor: Node3D = villager.get("node")
+		if actor == null or not is_instance_valid(actor):
+			villagers.remove_at(index)
+			continue
+		var target: Vector3 = villager.get("target", actor.global_position)
+		if actor.global_position.distance_to(target) < 1.0:
+			target = actor.global_position + Vector3(rng.randf_range(-3.0, 3.0), 0, rng.randf_range(-3.0, 3.0))
+			villager["target"] = target
+		var direction := target - actor.global_position
+		direction.y = 0.0
+		if direction.length() > 0.1:
+			actor.global_position += direction.normalized() * delta * 0.65
+			actor.look_at(actor.global_position + direction, Vector3.UP)
+		villagers[index] = villager
+
+func _spawn_villager() -> void:
+	if world == null or player == null or villagers.size() >= 4:
+		return
+	var angle := rng.randf_range(0.0, TAU)
+	var radius := rng.randf_range(12.0, 24.0)
+	var x := floori(player.global_position.x + cos(angle) * radius)
+	var z := floori(player.global_position.z + sin(angle) * radius)
+	if world._biome_at(x, z) not in ["Plains", "Forest"]:
+		return
+	var y := world._terrain_height(x, z) + 1
+	var actor := Node3D.new()
+	actor.name = "WayfarerVillager"
+	var body := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.38
+	mesh.height = 1.55
+	body.mesh = mesh
+	body.position.y = 0.78
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.78, 0.62, 0.38)
+	body.material_override = material
+	actor.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.25
+	head_mesh.height = 0.5
+	head.mesh = head_mesh
+	head.position.y = 1.65
+	var head_material := StandardMaterial3D.new()
+	head_material.albedo_color = Color(0.88, 0.68, 0.52)
+	head.material_override = head_material
+	actor.add_child(head)
+	actor.global_position = Vector3(x + 0.5, y, z + 0.5)
+	add_child(actor)
+	villagers.append({"node": actor, "target": actor.global_position})
 
 func _spawn_creature(hostile: bool) -> void:
 	if world == null or player == null or creatures.size() >= MAX_CREATURES:
@@ -164,7 +224,12 @@ func _grow_crops() -> void:
 		if stage < 41 or stage >= 43:
 			crop_timers.erase(pos)
 			continue
-		var timer := float(crop_timers[pos]) + 1.0
+		var hydrated := false
+		for offset in [Vector3i(1,0,0), Vector3i(-1,0,0), Vector3i(0,0,1), Vector3i(0,0,-1), Vector3i(0,-1,0)]:
+			if world.get_block(pos + offset) == 18:
+				hydrated = true
+				break
+		var timer := float(crop_timers[pos]) + (2.0 if hydrated else 1.0)
 		if timer >= 3.0:
 			world.set_block(pos, stage + 1)
 			timer = 0.0
