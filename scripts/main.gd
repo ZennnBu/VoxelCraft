@@ -419,3 +419,6 @@ func _save_world() -> void:
 func _update_hud(message: String) -> void:
 	if hud != null:
 		hud.set_status(message)
+	if multiplayer_chat_layer != null and network_manager != null:
+		var chat_panel := multiplayer_chat_layer.get_child(0) as PanelContainer
+		chat_panel.visible = network_manager.connected
