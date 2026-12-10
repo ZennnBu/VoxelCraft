@@ -21,12 +21,20 @@ func _process(delta: float) -> void:
 	if environment == null or sun == null:
 		return
 	elapsed += delta
+	day_number = floori(elapsed / day_length) + 1
 	weather_clock += delta
 	if weather_clock >= 150.0:
 		weather_clock = 0.0
-		var choices := ["Clear", "Cloudy", "Misty"]
+		var choices := ["Clear", "Cloudy", "Misty", "Rain"]
 		weather = choices[randi() % choices.size()]
 	var phase := fposmod(elapsed, day_length) / day_length
+	var fog_target := weather == "Misty" or weather == "Rain"
+	environment.fog_enabled = fog_target
+	if fog_target:
+		environment.fog_light_color = Color(0.55, 0.62, 0.68)
+		environment.fog_density = 0.012 if weather == "Misty" else 0.004
+	else:
+		environment.fog_density = 0.0
 	var daylight := maxf(0.0, sin(phase * TAU - PI * 0.5))
 	if dimension == "Hell":
 		daylight = 0.28 + daylight * 0.22
@@ -57,3 +65,15 @@ func _process(delta: float) -> void:
 		elif dimension == "Skyreach":
 			sky.sky_top_color = Color(0.12, 0.20, 0.42).lerp(Color(0.24, 0.42, 0.72), daylight)
 			sky.sky_horizon_color = Color(0.42, 0.50, 0.68).lerp(Color(0.78, 0.84, 0.98), daylight)
+
+
+func get_status() -> String:
+	var phase := fposmod(elapsed, day_length) / day_length
+	var phase_name := "Night"
+	if phase >= 0.20 and phase < 0.43:
+		phase_name = "Morning"
+	elif phase >= 0.43 and phase < 0.68:
+		phase_name = "Day"
+	elif phase >= 0.68 and phase < 0.82:
+		phase_name = "Evening"
+	return "Day %d • %s • %s" % [day_number, phase_name, weather]
