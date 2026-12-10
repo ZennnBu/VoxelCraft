@@ -29,4 +29,4 @@ jump={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":32)]}
 sprint={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":Shift)]}
 break_block={"deadzone":0.2,"events":[Object(InputEventMouseButton,"button_index":1)]}
 place_block={"deadzone":0.2,"events":[Object(InputEventMouseButton,"button_index":2)]}
-toggle_camera={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194325)]}
+toggle_camera={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194336)]}
