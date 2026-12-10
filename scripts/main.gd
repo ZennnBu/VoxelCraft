@@ -6,6 +6,7 @@ const HudScript = preload("res://scripts/game_hud.gd")
 const ModManagerScript = preload("res://scripts/mod_manager.gd")
 const ResourcePackManagerScript = preload("res://scripts/resource_pack_manager.gd")
 const ShaderPackManagerScript = preload("res://scripts/shader_pack_manager.gd")
+const NetworkManagerScript = preload("res://scripts/network_manager.gd")
 
 var world
 var player
@@ -13,6 +14,7 @@ var hud
 var mod_manager
 var resource_pack_manager
 var shader_pack_manager
+var network_manager
 var game_mode := "Survival"
 var hardcore_locked := false
 var world_started := false
@@ -27,6 +29,10 @@ func _ready() -> void:
 	resource_pack_manager.scan()
 	shader_pack_manager = ShaderPackManagerScript.new()
 	shader_pack_manager.scan()
+	network_manager = NetworkManagerScript.new()
+	network_manager.name = "NetworkManager"
+	add_child(network_manager)
+	network_manager.status_changed.connect(_update_hud)
 	_setup_environment()
 	_create_world_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -163,6 +169,10 @@ func _create_world_menu() -> void:
 	packs_button.text = "MODS & PACKS"
 	packs_button.pressed.connect(_show_extensions_dialog)
 	box.add_child(packs_button)
+	var multiplayer_button := Button.new()
+	multiplayer_button.text = "MULTIPLAYER"
+	multiplayer_button.pressed.connect(_show_multiplayer_dialog)
+	box.add_child(multiplayer_button)
 
 func _show_extensions_dialog() -> void:
 	var window := Window.new()
@@ -230,12 +240,56 @@ func _show_extensions_dialog() -> void:
 	box.add_child(note)
 	window.popup_centered()
 
+func _show_multiplayer_dialog() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "VOXELCRAFT MULTIPLAYER"
+	dialog.dialog_text = "Host a LAN/online session or join a friend's server. Default port: 24567. For internet play, the host may need router port forwarding or a VPN/LAN tunnel."
+	add_child(dialog)
+	var panel := VBoxContainer.new()
+	var address := LineEdit.new()
+	address.placeholder_text = "Server IP / hostname"
+	address.text = "127.0.0.1"
+	panel.add_child(address)
+	var port_input := SpinBox.new()
+	port_input.min_value = 1024
+	port_input.max_value = 65535
+	port_input.value = 24567
+	port_input.step = 1
+	panel.add_child(port_input)
+	var host_button := Button.new()
+	host_button.text = "HOST GAME"
+	host_button.pressed.connect(func():
+		var result: Error = network_manager.host_game(int(port_input.value))
+		_update_hud("Hosting failed" if result != OK else "Multiplayer host started • Port %d" % int(port_input.value))
+		dialog.queue_free()
+	)
+	panel.add_child(host_button)
+	var join_button := Button.new()
+	join_button.text = "JOIN GAME"
+	join_button.pressed.connect(func():
+		var result: Error = network_manager.join_game(address.text, int(port_input.value))
+		_update_hud("Could not start connection" if result != OK else "Connecting to %s..." % address.text)
+		dialog.queue_free()
+	)
+	panel.add_child(join_button)
+	var disconnect_button := Button.new()
+	disconnect_button.text = "DISCONNECT"
+	disconnect_button.pressed.connect(func():
+		network_manager.disconnect_from_game()
+		dialog.queue_free()
+	)
+	panel.add_child(disconnect_button)
+	dialog.add_child(panel)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(440, 360))
+
 func _start_world(load_existing: bool, seed_value: int, world_name: String) -> void:
 	if world_started:
 		return
 	world = WorldScript.new()
 	world.name = "VoxelWorld"
 	world.set_extension_managers(resource_pack_manager, shader_pack_manager)
+	world.network_manager = network_manager
 	add_child(world)
 	var saved: Dictionary = {}
 	if load_existing:
@@ -262,6 +316,7 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 			player.global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
 	player.voxel_world = world
 	player.set_game_mode(game_mode)
+	network_manager.set_local_player(player)
 	if load_existing:
 		player.health = float(saved.get("player_health", 20.0))
 		player.hunger = float(saved.get("player_hunger", 20.0))
