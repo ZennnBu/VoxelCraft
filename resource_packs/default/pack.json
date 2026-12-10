@@ -2,5 +2,6 @@
   "id": "voxelcraft_default",
   "name": "VoxelCraft Default",
   "version": "1.0.0",
-  "description": "The original VoxelCraft visual identity."
+  "description": "The original VoxelCraft visual identity.",
+  "block_colors": {}
 }
