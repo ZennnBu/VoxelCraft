@@ -71,7 +71,7 @@ func download_cloud_save() -> void:
 		cloud_save_received.emit(false, "Cloud save ke liye pehle login karo.", {})
 		return
 	var url := SUPABASE_URL + "/rest/v1/player_saves?select=save_data&user_id=eq." + current_user_id
-	_send_raw(url, HTTPClient.METHOD_GET, "", "cloud_download", true, ["Accept: application/json"])
+	_send_raw(url, HTTPClient.METHOD_GET, "", "cloud_download", true, ["Accept: application/json", "apikey: " + SUPABASE_PUBLISHABLE_KEY, "Authorization: Bearer " + access_token])
 
 func _valid_credentials(email: String, password: String) -> bool:
 	return email.contains("@") and email.contains(".") and password.length() >= 8
