@@ -26,6 +26,7 @@ var world_started := false
 var selected_dimension := "Overworld"
 var menu_layer: CanvasLayer
 var active_environment: Environment
+var atmosphere
 var multiplayer_chat_layer: CanvasLayer
 var multiplayer_chat_log: RichTextLabel
 var multiplayer_chat_input: LineEdit
@@ -82,6 +83,11 @@ func _setup_environment() -> void:
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	add_child(sun)
+	var atmosphere_script = load("res://scripts/world_atmosphere.gd")
+	atmosphere = atmosphere_script.new()
+	atmosphere.name = "WorldAtmosphere"
+	atmosphere.configure(environment, sun)
+	add_child(atmosphere)
 
 func _apply_dimension_environment() -> void:
 	if active_environment == null or active_environment.sky == null:
@@ -484,6 +490,8 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 		world.set_dimension(selected_dimension)
 		world.world_name = world_name if not world_name.is_empty() else "My Voxel World"
 	_apply_dimension_environment()
+	if atmosphere != null:
+		atmosphere.set_dimension(selected_dimension)
 	player = PlayerScript.new()
 	player.name = "Player"
 	add_child(player)
