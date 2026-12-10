@@ -8,6 +8,7 @@ var world: Node3D
 var player: CharacterBody3D
 var hud: CanvasLayer
 var game_mode := "Survival"
+var hardcore_locked := false
 
 func _ready() -> void:
 	_setup_environment()
@@ -19,12 +20,29 @@ func _ready() -> void:
 	add_child(player)
 	player.global_position = Vector3(8, 30, 8)
 	player.voxel_world = world
-	player.game_mode = game_mode
+	player.set_game_mode(game_mode)
 	world.player = player
+	var saved: Dictionary = world.load_world()
+	if not saved.is_empty():
+		game_mode = str(saved.get("game_mode", "Survival"))
+		hardcore_locked = bool(saved.get("hardcore_locked", false))
+		var saved_position: Array = saved.get("player_position", [8.0, 30.0, 8.0])
+		if saved_position.size() == 3:
+			player.global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+	player.set_game_mode(game_mode)
+	player.dead = hardcore_locked
 	hud = HudScript.new()
 	add_child(hud)
-	hud.set_status("VoxelCraft | Survival | WASD move • Mouse look • LMB break • RMB place • F5 camera")
+	hud.set_player(player)
+	_update_hud("World loaded • F1 Survival • F2 Creative • F3 Hardcore • F5 camera • F6 save")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _process(_delta: float) -> void:
+	if player != null and game_mode == "Hardcore" and not hardcore_locked and player.global_position.y < -20.0:
+		hardcore_locked = true
+		player.dead = true
+		_save_world()
+		_update_hud("HARDCORE WORLD LOCKED — This world is complete.")
 
 func _setup_environment() -> void:
 	var environment := Environment.new()
@@ -51,3 +69,29 @@ func _setup_environment() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("save_world"):
+		_save_world()
+	if event.is_action_pressed("mode_survival"):
+		_set_mode("Survival")
+	if event.is_action_pressed("mode_creative"):
+		_set_mode("Creative")
+	if event.is_action_pressed("mode_hardcore"):
+		if not hardcore_locked:
+			_set_mode("Hardcore")
+
+func _set_mode(value: String) -> void:
+	if hardcore_locked:
+		return
+	game_mode = value
+	player.set_game_mode(value)
+	_update_hud("Mode: " + value + " • F6 save • F5 camera")
+
+func _save_world() -> void:
+	if world.save_world(player.global_position, game_mode, hardcore_locked):
+		_update_hud("World saved • Mode: " + game_mode)
+	else:
+		_update_hud("Save failed • Check device storage")
+
+func _update_hud(message: String) -> void:
+	if hud != null:
+		hud.set_status(message)
