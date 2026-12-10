@@ -273,9 +273,17 @@ func _spawn_creature(hostile: bool) -> void:
 	material.albedo_color = Color(0.22, 0.12, 0.28) if hostile else Color(0.48, 0.68, 0.30)
 	body.material_override = material
 	actor.add_child(body)
+	var health_label := Label3D.new()
+	health_label.name = "HealthLabel"
+	health_label.text = "♥ 5/5"
+	health_label.position.y = mesh.height + 0.35
+	health_label.font_size = 24
+	health_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	health_label.modulate = Color(1.0, 0.42, 0.42) if hostile else Color(0.72, 1.0, 0.72)
+	actor.add_child(health_label)
 	actor.global_position = Vector3(x + 0.5, y, z + 0.5)
 	add_child(actor)
-	creatures.append({"node": actor, "hostile": hostile, "health": 5, "target": actor.global_position})
+	creatures.append({"node": actor, "hostile": hostile, "health": 5, "max_health": 5, "target": actor.global_position})
 
 func player_attack() -> void:
 	if attack_cooldown > 0.0 or player == null:
@@ -294,15 +302,26 @@ func player_attack() -> void:
 	if closest_index < 0:
 		return
 	var data: Dictionary = creatures[closest_index]
+	var actor: Node3D = data.get("node")
 	data["health"] = int(data.get("health", 5)) - 2
+	if actor != null and is_instance_valid(actor):
+		var health_label := actor.get_node_or_null("HealthLabel") as Label3D
+		if health_label != null:
+			health_label.text = "♥ %d/%d" % [maxi(0, int(data["health"])), int(data.get("max_health", 5))]
+			var knockback := actor.global_position - player.global_position
+			knockback.y = 0.0
+			if knockback.length_squared() > 0.001:
+				actor.global_position += knockback.normalized() * 0.9
 	if int(data["health"]) <= 0:
-		var actor: Node3D = data.get("node")
 		if actor != null:
 			actor.queue_free()
-		player.add_item(9 if not bool(data.get("hostile", false)) else 7, 1)
+		var hostile := bool(data.get("hostile", false))
+		player.add_item(9 if not hostile else 7, 1)
+		player.interaction_message = "Moss Grazer defeated: +1 ration." if not hostile else "Ash Stalker defeated: +1 Resonance Shard."
 		creatures.remove_at(closest_index)
 	else:
 		creatures[closest_index] = data
+		player.interaction_message = "Creature hit! %d/%d HP" % [int(data["health"]), int(data.get("max_health", 5))]
 
 func craft_recipe(player_ref, recipe_id: String) -> bool:
 	if not recipes.has(recipe_id):
