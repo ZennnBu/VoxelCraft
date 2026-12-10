@@ -17,6 +17,7 @@ var resource_pack_manager
 var shader_pack_manager
 var network_manager
 var supabase_auth
+var account_status_label: Label
 var game_mode := "Survival"
 var hardcore_locked := false
 var world_started := false
@@ -42,6 +43,7 @@ func _ready() -> void:
 	supabase_auth = SupabaseAuthScript.new()
 	supabase_auth.name = "SupabaseAuth"
 	add_child(supabase_auth)
+	supabase_auth.auth_result.connect(_on_account_auth_result)
 	_setup_environment()
 	_create_world_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -252,6 +254,70 @@ func _show_extensions_dialog() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
 	window.popup_centered()
+
+func _show_account_dialog() -> void:
+	var window := Window.new()
+	window.title = "VOXELCRAFT ACCOUNT"
+	window.size = Vector2i(460, 430)
+	window.min_size = Vector2i(340, 360)
+	window.transient = true
+	window.exclusive = true
+	add_child(window)
+	window.close_requested.connect(window.queue_free)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	window.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	margin.add_child(box)
+	var heading := Label.new()
+	heading.text = "Create or access your VoxelCraft account"
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(heading)
+	var email_input := LineEdit.new()
+	email_input.placeholder_text = "Email address"
+	email_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	box.add_child(email_input)
+	var password_input := LineEdit.new()
+	password_input.placeholder_text = "Password (minimum 8 characters)"
+	password_input.secret = true
+	box.add_child(password_input)
+	account_status_label = Label.new()
+	account_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	account_status_label.text = "Not logged in." if not supabase_auth.is_logged_in() else "Logged in: " + supabase_auth.current_email + "\nPlayer ID: " + supabase_auth.current_user_id
+	box.add_child(account_status_label)
+	var register_button := Button.new()
+	register_button.text = "CREATE ACCOUNT"
+	register_button.pressed.connect(func():
+		supabase_auth.sign_up(email_input.text, password_input.text)
+	)
+	box.add_child(register_button)
+	var login_button := Button.new()
+	login_button.text = "LOGIN"
+	login_button.pressed.connect(func():
+		supabase_auth.sign_in(email_input.text, password_input.text)
+	)
+	box.add_child(login_button)
+	var logout_button := Button.new()
+	logout_button.text = "LOGOUT"
+	logout_button.pressed.connect(func(): supabase_auth.sign_out())
+	box.add_child(logout_button)
+	var note := Label.new()
+	note.text = "Email/password account is supported now. Google/Facebook login needs separate OAuth provider setup. Session is memory-only in this first version; cloud saves are not connected yet."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	window.popup_centered()
+
+func _on_account_auth_result(success: bool, message: String, user_id: String, email: String) -> void:
+	if account_status_label == null or not is_instance_valid(account_status_label):
+		return
+	account_status_label.text = message
+	if success and not user_id.is_empty():
+		account_status_label.text += "\nPlayer ID: " + user_id + "\nEmail: " + email
 
 func _show_multiplayer_dialog() -> void:
 	var dialog := AcceptDialog.new()
