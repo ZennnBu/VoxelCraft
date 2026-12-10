@@ -108,7 +108,7 @@ func _process(_delta: float) -> void:
 	var inventory_text := "Inventory: "
 	for i in range(player.inventory_ids.size()):
 		inventory_text += "%d×%d  " % [player.inventory_ids[i], player.inventory_counts[i]]
-	inventory_label.text = inventory_text + "\nC: 1 Wood -> 4 Planks | 2 Planks -> 1 Food | F: Eat"
+	inventory_label.text = inventory_text + "\nC: 2 Stone -> 4 Planks | 2 Planks -> 1 Food | F: Eat"
 	inventory_label.visible = player.inventory_open
 	if death_panel != null and player.dead and player.game_mode == "Hardcore":
 		death_panel.visible = true
