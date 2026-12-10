@@ -368,7 +368,7 @@ func _feature_hash(x: int, z: int) -> int:
 	return absi(value ^ (value >> 16))
 
 func _generated_feature_block(pos: Vector3i) -> int:
-	if dimension_id != "Overworld" or pos.y < 1:
+	if dimension_id != "Overworld" or pos.y < 1 or not _is_inside_world(pos.x, pos.z):
 		return 0
 	var cell_x := floori(float(pos.x) / 13.0)
 	var cell_z := floori(float(pos.z) / 13.0)
@@ -378,7 +378,7 @@ func _generated_feature_block(pos: Vector3i) -> int:
 			if h % 100 >= 48:
 				continue
 			var tx := gx * 13 + (h % 11) + 1
-			var tz := gz * 13 + ((h / 17) % 11) + 1
+			var tz := gz * 13 + (floori(float(h) / 17.0) % 11) + 1
 			var biome := _biome_at(tx, tz)
 			if biome != "Forest" and biome != "Plains":
 				continue
@@ -403,7 +403,7 @@ func _generated_feature_block(pos: Vector3i) -> int:
 			if h % 9 != 0:
 				continue
 			var sx := gx * 96 + 24 + h % 43
-			var sz := gz * 96 + 24 + (h / 23) % 43
+			var sz := gz * 96 + 24 + (floori(float(h) / 23.0) % 43)
 			var ground := _terrain_height(sx, sz)
 			var dx := abs(pos.x - sx)
 			var dz := abs(pos.z - sz)
