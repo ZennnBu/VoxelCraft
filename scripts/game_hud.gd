@@ -122,7 +122,7 @@ func _process(_delta: float) -> void:
 		var panel_open := player.inventory_open or player.crafting_open
 		inventory_panel.visible = panel_open
 		if panel_open:
-			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids)
+			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids, "|", player.selected_slot, "|", player.armor_equipped, "|", player.game_mode)
 			if signature != inventory_signature:
 				inventory_signature = signature
 				_refresh_inventory_panel()
@@ -133,13 +133,17 @@ func _process(_delta: float) -> void:
 func _create_inventory_panel(root: Control) -> void:
 	inventory_panel = PanelContainer.new()
 	inventory_panel.set_anchors_preset(Control.PRESET_CENTER)
-	inventory_panel.position = Vector2(-230, -210)
-	inventory_panel.custom_minimum_size = Vector2(460, 420)
+	inventory_panel.position = Vector2(-280, -250)
+	inventory_panel.custom_minimum_size = Vector2(560, 500)
 	inventory_panel.visible = false
 	root.add_child(inventory_panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(540, 480)
+	inventory_panel.add_child(scroll)
 	inventory_contents = VBoxContainer.new()
 	inventory_contents.add_theme_constant_override("separation", 8)
-	inventory_panel.add_child(inventory_contents)
+	inventory_contents.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inventory_contents)
 
 func _refresh_inventory_panel() -> void:
 	if player == null or inventory_contents == null:
@@ -147,24 +151,83 @@ func _refresh_inventory_panel() -> void:
 	for child in inventory_contents.get_children():
 		child.queue_free()
 	var heading := Label.new()
-	heading.text = "CRAFTING" if player.crafting_open else "INVENTORY"
+	heading.text = "VOXELCRAFT • CRAFTING" if player.crafting_open else "VOXELCRAFT • INVENTORY"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 22)
 	inventory_contents.add_child(heading)
+	var tabs := HBoxContainer.new()
+	var inventory_tab := Button.new()
+	inventory_tab.text = "INVENTORY"
+	inventory_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inventory_tab.pressed.connect(func():
+		player.inventory_open = true
+		player.crafting_open = false
+	)
+	tabs.add_child(inventory_tab)
+	var crafting_tab := Button.new()
+	crafting_tab.text = "CRAFTING"
+	crafting_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	crafting_tab.pressed.connect(func():
+		player.inventory_open = false
+		player.crafting_open = true
+	)
+	tabs.add_child(crafting_tab)
+	inventory_contents.add_child(tabs)
 	var hint := Label.new()
-	hint.text = "Choose a recipe to craft." if player.crafting_open else "T: till • P: plant • U: armor • F: eat"
+	hint.text = "Tap an item to move it into the selected hotbar slot." if not player.crafting_open else "Recipes consume ingredients only when all costs are available."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inventory_contents.add_child(hint)
-	for index in range(player.inventory_ids.size()):
-		var item_id := player.inventory_ids[index]
-		var item_label := Label.new()
-		item_label.text = "Item %d    × %d" % [item_id, player.inventory_counts[index]]
-		inventory_contents.add_child(item_label)
-	if player.crafting_open:
-		var separator := HSeparator.new()
-		inventory_contents.add_child(separator)
-		_add_recipe_button("Stone Tool  •  3× Item 3 + 1× Item 8", "stone_tool")
-		_add_recipe_button("Resonance Lamp  •  2× Item 7 + 2× Item 8", "resonance_lamp")
-		_add_recipe_button("Travel Rations  •  2× Item 9 + 1× Item 4", "travel_rations")
+	if not player.crafting_open:
+		var armor_row := HBoxContainer.new()
+		var armor_label := Label.new()
+		armor_label.text = "Armor: " + ("Field Armor equipped" if player.armor_equipped else "Empty")
+		armor_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		armor_row.add_child(armor_label)
+		var armor_button := Button.new()
+		armor_button.text = "UNEQUIP" if player.armor_equipped else "EQUIP"
+		armor_button.disabled = not player.armor_equipped and not player.has_item(35, 1)
+		armor_button.pressed.connect(func():
+			player.toggle_armor()
+			inventory_signature = ""
+		)
+		armor_row.add_child(armor_button)
+		inventory_contents.add_child(armor_row)
+		var hotbar_title := Label.new()
+		hotbar_title.text = "HOTBAR • Selected slot: %d" % (player.selected_slot + 1)
+		inventory_contents.add_child(hotbar_title)
+		var hotbar_grid := GridContainer.new()
+		hotbar_grid.columns = 3
+		for index in range(player.HOTBAR_SIZE):
+			var hotbar_button := Button.new()
+			hotbar_button.custom_minimum_size = Vector2(155, 52)
+			hotbar_button.text = "%s%d  %s\n×%d" % ["▶ " if index == player.selected_slot else "", index + 1, _item_name(player.inventory_ids[index]), player.inventory_counts[index]]
+			hotbar_button.pressed.connect(func(): player.select_hotbar_slot(index))
+			hotbar_grid.add_child(hotbar_button)
+		inventory_contents.add_child(hotbar_grid)
+		var items_title := Label.new()
+		items_title.text = "BACKPACK ITEMS"
+		inventory_contents.add_child(items_title)
+		var item_grid := GridContainer.new()
+		item_grid.columns = 4
+		for index in range(player.inventory_ids.size()):
+			if index < player.HOTBAR_SIZE:
+				continue
+			var item_id := player.inventory_ids[index]
+			var count := player.inventory_counts[index]
+			var item_button := Button.new()
+			item_button.custom_minimum_size = Vector2(122, 58)
+			item_button.text = "%s\n×%d" % [_item_name(item_id), count]
+			item_button.disabled = count <= 0
+			item_button.pressed.connect(func():
+				player.swap_inventory_slots(index, player.selected_slot)
+				inventory_signature = ""
+			)
+			item_grid.add_child(item_button)
+		inventory_contents.add_child(item_grid)
+	else:
+		_add_recipe_button("Stone Tool  •  3 Stone + 1 Plank", "stone_tool")
+		_add_recipe_button("Resonance Lamp  •  2 Resonance + 2 Planks", "resonance_lamp")
+		_add_recipe_button("Travel Rations  •  2 Food + 1 Soil", "travel_rations")
 		_add_recipe_button("Seed Bundle  •  1 Food + 1 Plank", "seed_bundle")
 		_add_recipe_button("Field Armor  •  5 Stone + 3 Planks", "field_armor")
 	var close_button := Button.new()
@@ -175,13 +238,29 @@ func _refresh_inventory_panel() -> void:
 	)
 	inventory_contents.add_child(close_button)
 
+func _item_name(item_id: int) -> String:
+	var names := {
+		1: "Grass", 2: "Dirt", 3: "Stone", 4: "Sand", 5: "Wood",
+		6: "Leaves", 7: "Resonance", 8: "Planks", 9: "Food", 10: "Ash",
+		11: "Ember Ore", 12: "Cloudstone", 13: "Sky Crystal", 14: "Deepstone",
+		15: "Snow", 16: "Forest Grass", 17: "Waymarker", 18: "Water",
+		19: "Log", 20: "Foliage", 22: "Stone Tool", 23: "Resonance Lamp",
+		24: "Travel Rations", 31: "Cottage Stone", 32: "Roof", 33: "Table",
+		34: "Seeds", 35: "Field Armor", 37: "Bed", 40: "Farmland",
+		41: "Sprout", 42: "Growing Crop", 43: "Mature Crop"
+	}
+	return str(names.get(item_id, "Unknown Item %d" % item_id))
+
 func _add_recipe_button(caption: String, recipe_id: String) -> void:
 	var button := Button.new()
 	button.text = caption
+	button.custom_minimum_size.y = 48
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(func():
 		if player != null and player.gameplay_manager != null:
 			var crafted: bool = player.gameplay_manager.craft_recipe(player, recipe_id)
 			set_status("Crafted: " + recipe_id if crafted else "Missing ingredients: " + recipe_id)
+			inventory_signature = ""
 	)
 	inventory_contents.add_child(button)
 
