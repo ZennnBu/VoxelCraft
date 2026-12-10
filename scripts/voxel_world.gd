@@ -77,6 +77,11 @@ func set_dimension(value: String) -> void:
 	chunks.clear()
 	last_center = Vector2i(999999, 999999)
 
+func get_spawn_position() -> Vector3:
+	if dimension_id == "Skyreach":
+		return Vector3(8, 36, 8)
+	return Vector3(8, _terrain_height(8, 8) + 4, 8)
+
 func _terrain_height(x: int, z: int) -> int:
 	var broad := noise.get_noise_2d(x, z)
 	var detail := noise.get_noise_2d(x * 2.7 + 91.0, z * 2.7 - 37.0)
@@ -91,6 +96,8 @@ func _base_block(pos: Vector3i) -> int:
 	var height := _terrain_height(pos.x, pos.z)
 	if dimension_id == "Skyreach":
 		var island_noise := noise.get_noise_2d(pos.x * 0.7, pos.z * 0.7)
+		if abs(pos.x - 8) < 10 and abs(pos.z - 8) < 10:
+			island_noise = maxf(island_noise, 0.35)
 		var island_center := 27 + int(island_noise * 8.0)
 		var island_thickness := 2 + int(absf(resonance_noise.get_noise_2d(pos.x, pos.z)) * 5.0)
 		if island_noise < -0.12 or abs(pos.y - island_center) > island_thickness:
