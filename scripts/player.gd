@@ -33,7 +33,7 @@ var dead := false
 var health := MAX_HEALTH
 var hunger := MAX_HUNGER
 var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11]
-var inventory_counts: Array[int] = [32,32,32,16,8,8,0,0,0,0,0]
+var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0]
 var selected_slot := 0
 var hunger_clock := 0.0
 var damage_clock := 0.0
@@ -220,7 +220,7 @@ func remove_item(block_id: int, amount: int) -> bool:
 func craft_basic() -> void:
 	if game_mode == "Creative":
 		add_item(8, 4)
-	elif remove_item(5, 1):
+	elif remove_item(3, 2):
 		add_item(8, 4)
 	elif remove_item(8, 2):
 		add_item(9, 1)
@@ -247,7 +247,7 @@ func _interact_block(place: bool) -> void:
 	var target := Vector3i(floori(point.x + normal.x * offset), floori(point.y + normal.y * offset), floori(point.z + normal.z * offset))
 	if place:
 		var player_block := Vector3i(floori(global_position.x), floori(global_position.y + 0.9), floori(global_position.z))
-		var has_block := game_mode == "Creative" or has_item(selected_block, 1)
+		var has_block := selected_block != 9 and (game_mode == "Creative" or has_item(selected_block, 1))
 		if target != player_block and has_block:
 			voxel_world.set_block(target, selected_block)
 			if game_mode != "Creative":
