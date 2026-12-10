@@ -3,9 +3,13 @@ class_name VoxelHud
 
 var status_label: Label
 var resonance_label: Label
+var stats_label: Label
+var hotbar_label: Label
+var inventory_label: Label
 var crosshair: Label
 var player
 var mobile_root: Control
+var death_panel: PanelContainer
 var joystick_origin := Vector2.ZERO
 var joystick_touch := -1
 var joystick_radius := 76.0
@@ -25,30 +29,86 @@ func _ready() -> void:
 	crosshair.position = Vector2(-12, -20)
 	crosshair.size = Vector2(24, 40)
 	root.add_child(crosshair)
-	status_label = Label.new()
-	status_label.position = Vector2(16, 14)
-	status_label.add_theme_font_size_override("font_size", 15)
-	status_label.add_theme_color_override("font_color", Color.WHITE)
-	status_label.add_theme_color_override("font_shadow_color", Color.BLACK)
-	status_label.add_theme_constant_override("shadow_offset_x", 2)
-	status_label.add_theme_constant_override("shadow_offset_y", 2)
-	root.add_child(status_label)
-	resonance_label = Label.new()
-	resonance_label.position = Vector2(16, 39)
-	resonance_label.add_theme_font_size_override("font_size", 14)
-	resonance_label.add_theme_color_override("font_color", Color(0.35, 0.95, 1.0))
-	resonance_label.add_theme_color_override("font_shadow_color", Color.BLACK)
-	resonance_label.add_theme_constant_override("shadow_offset_x", 2)
-	resonance_label.add_theme_constant_override("shadow_offset_y", 2)
-	root.add_child(resonance_label)
+	status_label = _make_label(root, Vector2(16, 12), 15, Color.WHITE)
+	stats_label = _make_label(root, Vector2(16, 38), 16, Color(1.0, 0.55, 0.48))
+	resonance_label = _make_label(root, Vector2(16, 64), 14, Color(0.35, 0.95, 1.0))
+	hotbar_label = _make_label(root, Vector2(0, -42), 17, Color.WHITE)
+	hotbar_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hotbar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hotbar_label.size = Vector2(900, 34)
+	inventory_label = _make_label(root, Vector2(16, 92), 14, Color(0.88, 0.88, 1.0))
 	_create_mobile_controls(root)
+	_create_death_panel(root)
+
+func _make_label(parent: Control, pos: Vector2, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.position = pos
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	label.add_theme_constant_override("shadow_offset_x", 2)
+	label.add_theme_constant_override("shadow_offset_y", 2)
+	parent.add_child(label)
+	return label
+
+func _create_death_panel(root: Control) -> void:
+	death_panel = PanelContainer.new()
+	death_panel.set_anchors_preset(Control.PRESET_CENTER)
+	death_panel.position = Vector2(-180, -100)
+	death_panel.custom_minimum_size = Vector2(360, 200)
+	death_panel.visible = false
+	root.add_child(death_panel)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	death_panel.add_child(box)
+	var title := Label.new()
+	title.text = "YOU DIED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 30)
+	box.add_child(title)
+	var respawn_button := Button.new()
+	respawn_button.text = "RESPAWN"
+	respawn_button.pressed.connect(_respawn)
+	box.add_child(respawn_button)
+
+func _respawn() -> void:
+	if player != null and player.game_mode != "Hardcore":
+		player.respawn(Vector3(8, 30, 8))
+		death_panel.visible = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func set_player(value: Node) -> void:
 	player = value
+	if player != null:
+		player.player_died.connect(_on_player_died)
+
+func _on_player_died() -> void:
+	if death_panel != null:
+		death_panel.visible = true
+		var box := death_panel.get_child(0)
+		if player.game_mode == "Hardcore":
+			box.get_child(0).text = "HARDCORE WORLD LOST"
+			box.get_child(1).visible = false
+		else:
+			box.get_child(0).text = "YOU DIED"
+			box.get_child(1).visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(_delta: float) -> void:
-	if player != null and resonance_label != null:
-		resonance_label.text = "Resonance Shards: %d" % int(player.resonance_shards)
+	if player == null:
+		return
+	stats_label.text = "Health: %d/20    Hunger: %d/20" % [roundi(player.health), roundi(player.hunger)]
+	resonance_label.text = "Resonance Shards: %d" % int(player.resonance_shards)
+	var slots := PackedStringArray()
+	for i in range(player.HOTBAR_SIZE):
+		var marker := "[" if i == player.selected_slot else " "
+		var close := "]" if i == player.selected_slot else " "
+		slots.append("%s%d:%d%s" % [marker, i + 1, player.inventory_counts[i], close])
+	hotbar_label.text = "   ".join(slots)
+	inventory_label.text = "Inventory (E): " + ("OPEN  " if player.inventory_open else "CLOSED  ") + " | Craft (C): 1 Wood -> 4 Planks | 2 Planks -> 1 Food"
+	inventory_label.visible = player.inventory_open
+	if death_panel != null and player.dead and player.game_mode == "Hardcore":
+		death_panel.visible = true
 
 func set_status(value: String) -> void:
 	if status_label:
@@ -73,21 +133,18 @@ func _create_mobile_controls(root: Control) -> void:
 	joy_label.add_theme_font_size_override("font_size", 17)
 	joy_label.add_theme_color_override("font_color", Color(1,1,1,0.8))
 	joy.add_child(joy_label)
-	_add_action_button(mobile_root, "JUMP", Vector2(-180, -190), "jump", true)
-	_add_action_button(mobile_root, "BREAK", Vector2(-100, -110), "break", true)
-	_add_action_button(mobile_root, "PLACE", Vector2(-100, -190), "place", true)
-	_add_action_button(mobile_root, "SPRINT", Vector2(-260, -100), "sprint", true)
-	_add_action_button(mobile_root, "CAM", Vector2(-100, -275), "camera", false)
+	_add_action_button(mobile_root, "JUMP", Vector2(-180, -190), "jump")
+	_add_action_button(mobile_root, "BREAK", Vector2(-100, -110), "break")
+	_add_action_button(mobile_root, "PLACE", Vector2(-100, -190), "place")
+	_add_action_button(mobile_root, "SPRINT", Vector2(-260, -100), "sprint")
+	_add_action_button(mobile_root, "CAM", Vector2(-100, -275), "camera")
 
-func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String, bottom_right: bool) -> void:
+func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(76, 64)
 	button.position = offset
-	if bottom_right:
-		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	else:
-		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	button.modulate = Color(1,1,1,0.82)
 	button.button_down.connect(func(): _handle_mobile_action(action, true))
 	button.button_up.connect(func(): _handle_mobile_action(action, false))
