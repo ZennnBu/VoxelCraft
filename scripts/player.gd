@@ -32,8 +32,8 @@ var touch_fly_down := false
 var dead := false
 var health := MAX_HEALTH
 var hunger := MAX_HUNGER
-var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9]
-var inventory_counts: Array[int] = [32,32,32,16,8,8,0,0,0]
+var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11]
+var inventory_counts: Array[int] = [32,32,32,16,8,8,0,0,0,0,0]
 var selected_slot := 0
 var hunger_clock := 0.0
 var damage_clock := 0.0
@@ -102,6 +102,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			inventory_open = not inventory_open
 		elif event.keycode == KEY_C:
 			craft_basic()
+		elif event.keycode == KEY_F:
+			eat_food()
 
 func _apply_look(relative: Vector2) -> void:
 	yaw -= relative.x * look_sensitivity
@@ -273,6 +275,16 @@ func set_touch_action(action: String, pressed: bool) -> void:
 		"break": touch_break = pressed
 		"place": touch_place = pressed
 		"fly_down": touch_fly_down = pressed
+		"craft":
+			if pressed: craft_basic()
+		"inventory":
+			if pressed: inventory_open = not inventory_open
+		"eat":
+			if pressed: eat_food()
+		"hotbar_next":
+			if pressed: select_hotbar_slot((selected_slot + 1) % HOTBAR_SIZE)
+		"hotbar_prev":
+			if pressed: select_hotbar_slot((selected_slot + HOTBAR_SIZE - 1) % HOTBAR_SIZE)
 
 func set_game_mode(value: String) -> void:
 	game_mode = value
