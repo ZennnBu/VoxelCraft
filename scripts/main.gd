@@ -56,6 +56,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not world_started or player == null:
 		return
+	if hud != null and atmosphere != null:
+		hud.set_world_status(atmosphere.get_status())
 	if player.dead and game_mode == "Hardcore" and not hardcore_locked:
 		hardcore_locked = true
 		_save_world()
