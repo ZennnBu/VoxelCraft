@@ -18,6 +18,7 @@ const FACE_DATA := [
 
 var world_seed := 481516
 var noise := FastNoiseLite.new()
+var resonance_noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var edits: Dictionary = {}
 var player: Node3D
@@ -33,8 +34,12 @@ func _ready() -> void:
 
 func _configure_noise() -> void:
 	noise.seed = world_seed
+	resonance_noise.seed = world_seed + 9173
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	noise.frequency = 0.018
+	resonance_noise.seed = world_seed + 9173
+	resonance_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	resonance_noise.frequency = 0.075
 
 func set_seed(value: int) -> void:
 	world_seed = value
@@ -76,6 +81,8 @@ func _base_block(pos: Vector3i) -> int:
 		return 0
 	if pos.y == height:
 		return 4 if height <= 10 else 1
+	if pos.y < height - 5 and resonance_noise.get_noise_3d(pos.x, pos.y, pos.z) > 0.78:
+		return 7
 	if pos.y >= height - 3:
 		return 2
 	return 3
@@ -216,4 +223,5 @@ func _block_color(block_id: int) -> Color:
 		4: return Color(0.78, 0.70, 0.48)
 		5: return Color(0.38, 0.24, 0.12)
 		6: return Color(0.18, 0.43, 0.16)
+		7: return Color(0.10, 0.88, 0.92)
 		_: return Color.WHITE
