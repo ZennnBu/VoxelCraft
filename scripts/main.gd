@@ -165,18 +165,70 @@ func _create_world_menu() -> void:
 	box.add_child(packs_button)
 
 func _show_extensions_dialog() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "VOXELCRAFT EXTENSIONS"
-	dialog.dialog_text = "Mods loaded: %d\nResource packs found: %d\nEnabled resource packs: %d\nShader files found: %d\n\nMods use JSON manifests. Resource pack texture overrides and shader-to-world rendering are still being integrated." % [
-		mod_manager.get_mod_list().size(),
-		resource_pack_manager.get_pack_list().size(),
-		resource_pack_manager.active_pack_ids.size(),
-		shader_pack_manager.get_shader_ids().size()
-	]
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered()
+	var window := Window.new()
+	window.title = "VOXELCRAFT MODS & PACKS"
+	window.size = Vector2i(520, 620)
+	window.min_size = Vector2i(380, 420)
+	window.transient = true
+	window.exclusive = true
+	add_child(window)
+	window.close_requested.connect(window.queue_free)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	window.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	var heading := Label.new()
+	heading.text = "RESOURCE PACKS"
+	heading.add_theme_font_size_override("font_size", 22)
+	box.add_child(heading)
+	for pack in resource_pack_manager.get_pack_list():
+		var pack_id := str(pack.get("id", ""))
+		var toggle := CheckBox.new()
+		toggle.text = "%s  v%s" % [str(pack.get("name", pack_id)), str(pack.get("version", "1.0.0"))]
+		toggle.button_pressed = resource_pack_manager.active_pack_ids.has(pack_id)
+		toggle.toggled.connect(func(enabled: bool):
+			resource_pack_manager.set_enabled(pack_id, enabled)
+			if world != null:
+				world.refresh_rendering()
+		)
+		box.add_child(toggle)
+	var shader_heading := Label.new()
+	shader_heading.text = "WORLD SHADER"
+	shader_heading.add_theme_font_size_override("font_size", 22)
+	box.add_child(shader_heading)
+	var shader_picker := OptionButton.new()
+	var shader_ids: Array = shader_pack_manager.get_shader_ids()
+	for shader_id in shader_ids:
+		shader_picker.add_item(str(shader_id))
+		if str(shader_id) == shader_pack_manager.active_shader_id:
+			shader_picker.select(shader_picker.item_count - 1)
+	shader_picker.item_selected.connect(func(index: int):
+		var chosen := shader_picker.get_item_text(index)
+		if shader_pack_manager.set_active_shader(chosen) and world != null:
+			world.refresh_rendering()
+	)
+	box.add_child(shader_picker)
+	var mod_heading := Label.new()
+	mod_heading.text = "LOADED MODS"
+	mod_heading.add_theme_font_size_override("font_size", 22)
+	box.add_child(mod_heading)
+	for mod in mod_manager.get_mod_list():
+		var mod_label := Label.new()
+		mod_label.text = "%s  v%s\n%s" % [str(mod.get("name", mod.get("id", ""))), str(mod.get("version", "")), str(mod.get("description", ""))]
+		mod_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(mod_label)
+	if mod_manager.get_mod_list().is_empty():
+		var empty_mods := Label.new()
+		empty_mods.text = "No mods installed. Add JSON mods to user://mods."
+		box.add_child(empty_mods)
+	var note := Label.new()
+	note.text = "Custom block textures/models and full gameplay mod hooks are still in development. Shader compatibility depends on your device."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	window.popup_centered()
 
 func _start_world(load_existing: bool, seed_value: int, world_name: String) -> void:
 	if world_started:
