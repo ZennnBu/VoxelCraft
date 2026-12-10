@@ -47,6 +47,8 @@ var previous_y := 30.0
 var inventory_open := false
 var crafting_open := false
 var gameplay_manager
+var tool_max_durability := 100
+var tool_durability := 100
 
 func _ready() -> void:
 	floor_snap_length = 0.25
@@ -268,6 +270,8 @@ func add_item(block_id: int, amount: int = 1) -> void:
 	var index := inventory_ids.find(block_id)
 	if index < 0:
 		return
+	if block_id == 22 and inventory_counts[index] <= 0:
+		tool_durability = tool_max_durability
 	inventory_counts[index] += amount
 	stats_changed.emit()
 
@@ -280,8 +284,24 @@ func remove_item(block_id: int, amount: int) -> bool:
 		return false
 	var index := inventory_ids.find(block_id)
 	inventory_counts[index] -= amount
+	if block_id == 22 and inventory_counts[index] <= 0:
+		tool_durability = 0
 	stats_changed.emit()
 	return true
+
+func _damage_selected_tool() -> void:
+	if selected_block != 22 or not has_item(22, 1) or game_mode == "Creative":
+		return
+	tool_durability = maxi(0, tool_durability - 1)
+	if tool_durability == 0:
+		remove_item(22, 1)
+		interaction_message = "Stone Tool broke! Craft another one."
+	else:
+		interaction_message = "Stone Tool durability: %d/%d" % [tool_durability, tool_max_durability]
+	stats_changed.emit()
+
+func _is_placeable_block(block_id: int) -> bool:
+	return block_id in [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 33, 37, 40, 41, 42, 43]
 
 func craft_basic() -> void:
 	if game_mode == "Creative":
@@ -327,7 +347,7 @@ func _interact_block(place: bool) -> void:
 	var target := Vector3i(floori(point.x + normal.x * offset), floori(point.y + normal.y * offset), floori(point.z + normal.z * offset))
 	if place:
 		var player_block := Vector3i(floori(global_position.x), floori(global_position.y + 0.9), floori(global_position.z))
-		var has_block := selected_block != 9 and (game_mode == "Creative" or has_item(selected_block, 1))
+		var has_block := _is_placeable_block(selected_block) and (game_mode == "Creative" or has_item(selected_block, 1))
 		if target != player_block and has_block:
 			voxel_world.set_block(target, selected_block)
 			if game_mode != "Creative":
@@ -341,6 +361,7 @@ func _interact_block(place: bool) -> void:
 				resonance_shards += 1
 			if game_mode != "Creative":
 				add_item(mined_id, 1)
+				_damage_selected_tool()
 			voxel_world.set_block(target, 0)
 			stats_changed.emit()
 

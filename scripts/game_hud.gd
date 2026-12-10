@@ -109,6 +109,8 @@ func _process(_delta: float) -> void:
 	if not player.interaction_message.is_empty():
 		status_label.text = player.interaction_message
 	resonance_label.text = "Resonance Shards: %d" % int(player.resonance_shards)
+	if player.selected_block == 22 and player.has_item(22, 1):
+		resonance_label.text += "    Stone Tool: %d/%d" % [player.tool_durability, player.tool_max_durability]
 	var slots := PackedStringArray()
 	for i in range(player.HOTBAR_SIZE):
 		var marker := "[" if i == player.selected_slot else " "
@@ -124,7 +126,7 @@ func _process(_delta: float) -> void:
 		var panel_open := player.inventory_open or player.crafting_open
 		inventory_panel.visible = panel_open
 		if panel_open:
-			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids, "|", player.selected_slot, "|", player.armor_equipped, "|", player.game_mode)
+			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids, "|", player.selected_slot, "|", player.armor_equipped, "|", player.game_mode, "|", player.tool_durability)
 			if signature != inventory_signature:
 				inventory_signature = signature
 				_refresh_inventory_panel()
@@ -177,6 +179,8 @@ func _refresh_inventory_panel() -> void:
 	inventory_contents.add_child(tabs)
 	var hint := Label.new()
 	hint.text = "Tap an item to move it into the selected hotbar slot." if not player.crafting_open else "Recipes consume ingredients only when all costs are available."
+	if not player.crafting_open and player.has_item(22, 1):
+		hint.text += "  Stone Tool durability: %d/%d" % [player.tool_durability, player.tool_max_durability]
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inventory_contents.add_child(hint)
 	if not player.crafting_open:
