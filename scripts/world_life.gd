@@ -21,7 +21,7 @@ var recipes := {
 	"field_armor": {"cost": {3: 5, 8: 3}, "output": 35, "amount": 1}
 }
 
-func configure(target_world, target_player, _mode: String, saved_crop_growth: Array = []) -> void:
+func configure(target_world, target_player, _mode: String, saved_crop_growth: Array = [], saved_villagers: Array = []) -> void:
 	world = target_world
 	player = target_player
 	rng.seed = int(world.world_seed) + 44091
@@ -40,7 +40,10 @@ func configure(target_world, target_player, _mode: String, saved_crop_growth: Ar
 			crop_timers[saved_pos] = clampf(saved_progress, 0.0, 2.99)
 	for index in range(5):
 		_spawn_creature(index >= 3)
-	for index in range(2):
+	for row in saved_villagers:
+		if row is Dictionary:
+			_spawn_villager(row)
+	while villagers.size() < 2:
 		_spawn_villager()
 
 func _process(delta: float) -> void:
@@ -169,21 +172,33 @@ func trade_with_villager() -> String:
 	villagers[nearest_index] = villager
 	return "%s trade complete: received %d of item %d." % [role, reward_amount, reward_id]
 
-func _spawn_villager() -> void:
+func _spawn_villager(saved_row: Dictionary = {}) -> void:
 	if world == null or player == null or villagers.size() >= 4:
 		return
-	var angle := rng.randf_range(0.0, TAU)
-	var radius := rng.randf_range(12.0, 24.0)
-	var x := floori(player.global_position.x + cos(angle) * radius)
-	var z := floori(player.global_position.z + sin(angle) * radius)
-	if world._biome_at(x, z) not in ["Plains", "Forest"]:
-		return
+	var x: int
+	var z: int
+	var role: String
+	var saved_cooldown := 0.0
+	if not saved_row.is_empty():
+		x = int(saved_row.get("x", 0))
+		z = int(saved_row.get("z", 0))
+		role = str(saved_row.get("role", "Farmer"))
+		saved_cooldown = clampf(float(saved_row.get("trade_cooldown", 0.0)), 0.0, 30.0)
+		if role not in ["Farmer", "Miner", "Herbalist"] or not world._is_inside_world(x, z):
+			return
+	else:
+		var angle := rng.randf_range(0.0, TAU)
+		var radius := rng.randf_range(12.0, 24.0)
+		x = floori(player.global_position.x + cos(angle) * radius)
+		z = floori(player.global_position.z + sin(angle) * radius)
+		if world._biome_at(x, z) not in ["Plains", "Forest"]:
+			return
+		var roles := ["Farmer", "Miner", "Herbalist"]
+		role = roles[rng.randi_range(0, roles.size() - 1)]
 	var ground := world._terrain_height(x, z)
 	var y := ground + 1
-	if ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18:
+	if ground <= 12 or world.get_block(Vector3i(x, ground, z)) == 18 or world.get_block(Vector3i(x, ground + 1, z)) != 0 or world.get_block(Vector3i(x, ground + 2, z)) != 0:
 		return
-	var roles := ["Farmer", "Miner", "Herbalist"]
-	var role := roles[rng.randi_range(0, roles.size() - 1)]
 	var actor := Node3D.new()
 	actor.name = "Wayfarer" + role
 	var nameplate := Label3D.new()
@@ -221,7 +236,17 @@ func _spawn_villager() -> void:
 	actor.add_child(head)
 	actor.global_position = Vector3(x + 0.5, y, z + 0.5)
 	add_child(actor)
-	villagers.append({"node": actor, "target": actor.global_position, "role": role, "trade_cooldown": 0.0})
+	villagers.append({"node": actor, "target": actor.global_position, "role": role, "trade_cooldown": saved_cooldown})
+
+func get_villager_save_data() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for villager in villagers:
+		var actor: Node3D = villager.get("node")
+		if actor == null or not is_instance_valid(actor):
+			continue
+		var position := actor.global_position
+		rows.append({"x": floori(position.x), "z": floori(position.z), "role": str(villager.get("role", "Farmer")), "trade_cooldown": clampf(float(villager.get("trade_cooldown", 0.0)), 0.0, 30.0)})
+	return rows
 
 func _spawn_creature(hostile: bool) -> void:
 	if world == null or player == null or creatures.size() >= MAX_CREATURES:
