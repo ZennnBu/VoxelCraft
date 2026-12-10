@@ -2,27 +2,29 @@
 
 An original voxel sandbox adventure for Android and Windows PC, built with Godot 4 and GDScript.
 
-VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Minecraft clone**. It will use original assets, world identity, creatures, UI, crafting progression, and a signature exploration mechanic called **Resonance**.
+VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Minecraft clone**. It uses original assets, world identity, creatures, UI, crafting progression, and a signature exploration mechanic called **Resonance**.
 
 ## Current prototype
-- Seeded procedural terrain.
-- 16×16×16 chunk layout with visible-face culling.
+- Seeded procedural terrain and 16×16×16 chunks with visible-face culling.
 - Chunk streaming around the player.
 - Grass, dirt, stone, sand, wood, leaves and rare cyan Resonance crystal deposits.
-- Resonance Shard discovery counter when mining crystal deposits.
-- Basic inventory with block collection and a 9-slot hotbar.
-- Starter crafting recipes: 2 stone -> 4 planks, 2 planks -> 1 food.
-- Survival health and hunger with fall damage, hunger drain, and basic regeneration.
-- Death and respawn flow; Hardcore death locks the world.
+- Basic inventory, 9-slot hotbar, starter crafting, health/hunger, death/respawn foundations.
 - World creation menu with world name, seed, game mode, and starting dimension.
-- Four selectable dimensions with separate generation: Overworld, Hell (dark volcanic ridges), Skyreach (floating islands), and Deepwild (cavern-heavy terrain).
-- First-person and third-person camera toggle (F5).
-- WASD movement, Space jump, Shift sprint.
-- Mouse look, left-click break, right-click place.
-- Basic mobile joystick and touch action UI.
+- Four selectable dimensions: Overworld, Hell, Skyreach, and Deepwild.
+- First-person/third-person camera, desktop movement and basic mobile touch controls.
 - JSON world save/load foundation.
-- Survival, Creative and Hardcore mode selection bindings.
-- Hardcore world lock when the player dies from damage or hunger.
+- GitHub Actions Godot import/validation workflow.
+
+## Extension system foundation
+- JSON data-driven mod loader with namespaced block, item, recipe, creature, and dimension definitions.
+- Resource-pack discovery and enabled-pack settings.
+- Godot shader-file discovery, on-demand shader loading, and ShaderMaterial creation.
+- Main menu MODS & PACKS status panel.
+- Starter default resource-pack and shader-pack folders.
+
+See [MODDING_GUIDE.md](MODDING_GUIDE.md) for install locations, manifest format, compatibility notes, and examples.
+
+**Important:** This is an extension-system foundation, not complete Minecraft-style mod compatibility. Runtime mod gameplay hooks, texture-atlas/model/sound overrides, a full in-game pack manager, and applying shader packs to all world materials are still in progress. Minecraft Java/Bedrock mods and OptiFine/Iris shader packs are not directly compatible.
 
 ## PC controls
 | Action | Key |
@@ -35,23 +37,18 @@ VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Mine
 | Place block | Right mouse |
 | Switch camera | F5 |
 | Save world | F6 |
-| Survival | F1 |
-| Creative | F2 |
-| Hardcore | F3 |
+| Survival / Creative / Hardcore | F1 / F2 / F3 |
 | Release/capture mouse | Esc |
 | Open inventory | E |
 | Craft | C |
 | Eat food | F |
 | Select hotbar slot | 1-9 |
 
-## Design direction
-See [GAME_DESIGN.md](GAME_DESIGN.md) for VoxelCraft's original creative identity, Resonance system, game modes, originality rules, and roadmap.
-
 ## Run
 Open this folder in Godot 4.4.1 or newer and run the project.
 
-## Important prototype limitations
-This is an early prototype, not a finished game. The current save system stores one default world and block edits; multiple named save slots and a world-selection/load manager remain pending. The current inventory and crafting loop is an early foundation: stack limits, item icons, drag-and-drop, more recipes, equipment, and a full crafting interface remain pending. Hell, Skyreach, and Deepwild currently have separate early terrain/material profiles but do not yet include dimension portals, unique creatures, or complete environmental hazards. Multi-slot world management, water, additional original dimensions, biomes, creatures, optimized greedy meshing, settings, and Android/Windows export presets remain pending. Block appearance currently uses vertex colors rather than a finished texture atlas.
+## Prototype limitations
+The project is an early prototype and has not been verified as a finished game. Save data currently uses one default world slot. Inventory stack limits, item icons, drag-and-drop, complete recipes, equipment, full texture atlas rendering, unique dimension portals/creatures/hazards, multiplayer, additional biomes, advanced structures, and Android/Windows export presets remain pending. The current resource pack manager discovers packs and persists enabled IDs, but asset replacement is not yet connected to the renderer. Shader files can be discovered/loaded into materials, but complete world-wide shader selection and mobile/desktop quality profiles remain pending.
 
 ## Build
 GitHub Actions imports, validates, and smoke-tests the Godot project, then uploads a source artifact. Android and Windows exports will be added after export templates and platform build configuration are verified.
