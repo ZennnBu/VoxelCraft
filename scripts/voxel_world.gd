@@ -452,6 +452,32 @@ func _generated_feature_block(pos: Vector3i) -> int:
 			var dz := abs(pos.z - sz)
 			if dx <= 2 and dz <= 2 and pos.y == ground + 1 and (dx == 2 or dz == 2):
 				return 17
+
+	# Rare seeded village cottages in plains and forests.
+	var village_x := floori(float(pos.x) / 320.0)
+	var village_z := floori(float(pos.z) / 320.0)
+	for vx in range(village_x - 1, village_x + 2):
+		for vz in range(village_z - 1, village_z + 2):
+			var vh := _feature_hash(vx + 41003, vz - 71009)
+			if vh % 17 != 0:
+				continue
+			var bx := vx * 320 + 110 + vh % 70
+			var bz := vz * 320 + 110 + (floori(float(vh) / 13.0) % 70)
+			if _biome_at(bx, bz) not in ["Plains", "Forest"]:
+				continue
+			var ground := _terrain_height(bx, bz)
+			var dx := pos.x - bx
+			var dz := pos.z - bz
+			var dy := pos.y - ground
+			if abs(dx) <= 3 and abs(dz) <= 3 and dy >= 1 and dy <= 4:
+				if dy == 4:
+					return 32
+				if abs(dx) == 3 or abs(dz) == 3:
+					if dx == 0 and dz == -3 and dy == 1:
+						return 0
+					return 31
+			if abs(dx) <= 1 and abs(dz) <= 1 and dy == 0:
+				return 31
 	return 0
 
 func _block_color(block_id: int) -> Color:
@@ -480,6 +506,12 @@ func _block_color(block_id: int) -> Color:
 		18: return Color(0.20, 0.52, 0.82)
 		19: return Color(0.34, 0.20, 0.10)
 		20: return Color(0.18, 0.48, 0.20)
+		31: return Color(0.62, 0.43, 0.25)
+		32: return Color(0.30, 0.18, 0.12)
+		40: return Color(0.30, 0.19, 0.12)
+		41: return Color(0.32, 0.72, 0.24)
+		42: return Color(0.22, 0.58, 0.18)
+		43: return Color(0.88, 0.72, 0.22)
 		_: return Color.WHITE
 
 func refresh_rendering() -> void:
