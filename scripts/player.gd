@@ -9,6 +9,7 @@ const REACH := 6.0
 var voxel_world
 var game_mode := "Survival"
 var selected_block := 1
+var resonance_shards := 0
 var look_sensitivity := 0.0025
 var yaw := 0.0
 var pitch := 0.0
@@ -133,6 +134,8 @@ func _interact_block(place: bool) -> void:
 		if target != player_block and (game_mode == "Creative" or selected_block > 0):
 			voxel_world.set_block(target, selected_block)
 	else:
+		if voxel_world.get_block(target) == 7:
+			resonance_shards += 1
 		voxel_world.set_block(target, 0)
 
 func set_selected_block(block_id: int) -> void:
