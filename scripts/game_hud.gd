@@ -102,6 +102,8 @@ func _process(_delta: float) -> void:
 	if player == null:
 		return
 	stats_label.text = "Health: %d/20    Hunger: %d/20" % [roundi(player.health), roundi(player.hunger)]
+	if player.swimming:
+		stats_label.text += "    Air: %d/10" % ceili(player.oxygen)
 	if not player.interaction_message.is_empty():
 		status_label.text = player.interaction_message
 	resonance_label.text = "Resonance Shards: %d" % int(player.resonance_shards)
