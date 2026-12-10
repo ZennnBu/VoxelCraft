@@ -174,7 +174,7 @@ func request_block_change(block_position: Vector3i, block_id: int) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _request_block_change(payload: Dictionary) -> void:
-	if not multiplayer.is_server() or not payload.has("p") or not payload["p"] is Array or payload["p"].size() != 3:
+	if not multiplayer.is_server() or not payload.has("p") or not (payload["p"] is Array) or payload["p"].size() != 3:
 		return
 	var p: Array = payload["p"]
 	var pos := Vector3i(int(p[0]), int(p[1]), int(p[2]))
