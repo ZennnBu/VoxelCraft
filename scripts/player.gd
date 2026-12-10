@@ -35,6 +35,7 @@ var hunger := MAX_HUNGER
 var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,22,23,24,34,35]
 var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0]
 var armor_equipped := false
+var swimming := false
 var selected_slot := 0
 var hunger_clock := 0.0
 var damage_clock := 0.0
@@ -134,15 +135,21 @@ func _physics_process(delta: float) -> void:
 	var sprinting := Input.is_action_pressed("sprint") or touch_sprint
 	var speed := SPRINT_SPEED if sprinting else MOVE_SPEED
 	var jumping := Input.is_action_pressed("jump") or touch_jump
+	swimming = _is_in_water()
 	if game_mode == "Creative":
 		velocity.y = speed if jumping else (-speed if touch_fly_down else 0.0)
+	elif swimming:
+		velocity.y = move_toward(velocity.y, 1.8 if jumping else 0.35, 7.0 * delta)
+		if not jumping:
+			velocity.y -= gravity * 0.16 * delta
 	else:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 		elif jumping:
 			velocity.y = JUMP_VELOCITY
-	velocity.x = move_dir.x * speed
-	velocity.z = move_dir.z * speed
+	var water_speed := 0.62 if swimming else 1.0
+	velocity.x = move_dir.x * speed * water_speed
+	velocity.z = move_dir.z * speed * water_speed
 	move_and_slide()
 	if touch_break:
 		_interact_block(false)
@@ -151,6 +158,13 @@ func _physics_process(delta: float) -> void:
 		_interact_block(true)
 		touch_place = false
 	_update_survival(delta)
+
+func _is_in_water() -> bool:
+	if voxel_world == null:
+		return false
+	var feet := Vector3i(floori(global_position.x), floori(global_position.y + 0.25), floori(global_position.z))
+	var torso := Vector3i(floori(global_position.x), floori(global_position.y + 1.0), floori(global_position.z))
+	return voxel_world.get_block(feet) == 18 or voxel_world.get_block(torso) == 18
 
 func _update_survival(delta: float) -> void:
 	if game_mode == "Creative":
