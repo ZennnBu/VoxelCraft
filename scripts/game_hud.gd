@@ -112,7 +112,7 @@ func _process(_delta: float) -> void:
 	var inventory_text := "Inventory: "
 	for i in range(player.inventory_ids.size()):
 		inventory_text += "%d×%d  " % [player.inventory_ids[i], player.inventory_counts[i]]
-	inventory_label.text = inventory_text + "\nC: 2 Stone -> 4 Planks | 2 Planks -> 1 Food | F: Eat"
+	inventory_label.text = inventory_text + "\nT: Till soil | P: Plant seed | U: Equip armor | F: Eat"
 	inventory_label.visible = false
 	if inventory_panel != null:
 		var panel_open := player.inventory_open or player.crafting_open
@@ -148,7 +148,7 @@ func _refresh_inventory_panel() -> void:
 	heading.add_theme_font_size_override("font_size", 22)
 	inventory_contents.add_child(heading)
 	var hint := Label.new()
-	hint.text = "Choose a recipe to craft." if player.crafting_open else "Your items and stack counts."
+	hint.text = "Choose a recipe to craft." if player.crafting_open else "T: till • P: plant • U: armor • F: eat"
 	inventory_contents.add_child(hint)
 	for index in range(player.inventory_ids.size()):
 		var item_id := player.inventory_ids[index]
@@ -161,6 +161,8 @@ func _refresh_inventory_panel() -> void:
 		_add_recipe_button("Stone Tool  •  3× Item 3 + 1× Item 8", "stone_tool")
 		_add_recipe_button("Resonance Lamp  •  2× Item 7 + 2× Item 8", "resonance_lamp")
 		_add_recipe_button("Travel Rations  •  2× Item 9 + 1× Item 4", "travel_rations")
+		_add_recipe_button("Seed Bundle  •  1 Food + 1 Plank", "seed_bundle")
+		_add_recipe_button("Field Armor  •  5 Stone + 3 Planks", "field_armor")
 	var close_button := Button.new()
 	close_button.text = "CLOSE"
 	close_button.pressed.connect(func():
