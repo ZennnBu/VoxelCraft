@@ -21,7 +21,7 @@ var recipes := {
 	"field_armor": {"cost": {3: 5, 8: 3}, "output": 35, "amount": 1}
 }
 
-func configure(target_world, target_player, _mode: String) -> void:
+func configure(target_world, target_player, _mode: String, saved_crop_growth: Array = []) -> void:
 	world = target_world
 	player = target_player
 	rng.seed = int(world.world_seed) + 44091
@@ -29,6 +29,15 @@ func configure(target_world, target_player, _mode: String) -> void:
 		var crop_id := int(world.edits[crop_pos])
 		if crop_id == 41 or crop_id == 42:
 			crop_timers[crop_pos] = 0.0
+	for row in saved_crop_growth:
+		if not (row is Dictionary):
+			continue
+		var saved_pos := Vector3i(int(row.get("x", 0)), int(row.get("y", -1)), int(row.get("z", 0)))
+		var saved_progress := float(row.get("progress", 0.0))
+		if saved_pos.y < 0 or saved_pos.y >= world.WORLD_HEIGHT or not world._is_inside_world(saved_pos.x, saved_pos.z):
+			continue
+		if world.get_block(saved_pos) in [41, 42] and is_finite(saved_progress):
+			crop_timers[saved_pos] = clampf(saved_progress, 0.0, 2.99)
 	for index in range(5):
 		_spawn_creature(index >= 3)
 	for index in range(2):
@@ -97,17 +106,24 @@ func _walk_actor(actor: Node3D, direction: Vector3, speed: float, delta: float) 
 	var flat := Vector3(direction.x, 0.0, direction.z)
 	if flat.length_squared() < 0.001:
 		return
-	var next_position := actor.global_position + flat.normalized() * speed * delta
-	var x := floori(next_position.x)
-	var z := floori(next_position.z)
-	var ground := world._terrain_height(x, z)
-	if ground <= 12 or ground >= world.WORLD_HEIGHT - 2:
+	flat = flat.normalized()
+	var move_distance := speed * delta
+	var candidates := [flat, flat.rotated(Vector3.UP, PI / 4.0), flat.rotated(Vector3.UP, -PI / 4.0)]
+	for candidate in candidates:
+		var next_position := actor.global_position + candidate * move_distance
+		var x := floori(next_position.x)
+		var z := floori(next_position.z)
+		var ground := world._terrain_height(x, z)
+		if ground <= 12 or ground >= world.WORLD_HEIGHT - 2:
+			continue
+		if world.get_block(Vector3i(x, ground, z)) == 18:
+			continue
+		if world.get_block(Vector3i(x, ground + 1, z)) != 0 or world.get_block(Vector3i(x, ground + 2, z)) != 0:
+			continue
+		next_position.y = move_toward(next_position.y, float(ground + 1), 8.0 * delta)
+		actor.global_position = next_position
+		actor.look_at(actor.global_position + candidate, Vector3.UP)
 		return
-	if world.get_block(Vector3i(x, ground, z)) == 18:
-		return
-	next_position.y = move_toward(next_position.y, float(ground + 1), 8.0 * delta)
-	actor.global_position = next_position
-	actor.look_at(actor.global_position + flat, Vector3.UP)
 
 func trade_with_villager() -> String:
 	if player == null:
@@ -293,6 +309,14 @@ func plant_target(pos: Vector3i) -> bool:
 	world.set_block(crop_pos, 41)
 	crop_timers[crop_pos] = 0.0
 	return true
+
+func get_crop_save_data() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for pos in crop_timers:
+		var stage := int(world.get_block(pos)) if world != null else 0
+		if stage == 41 or stage == 42:
+			rows.append({"x": pos.x, "y": pos.y, "z": pos.z, "progress": float(crop_timers[pos])})
+	return rows
 
 func _grow_crops() -> void:
 	if world == null:
