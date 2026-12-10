@@ -33,7 +33,7 @@ A separate high-stakes world with one life. When the player dies, that world bec
 
 1. Core foundation: procedural chunks, movement, camera, block interaction, save/load.
 2. Playable loop: world creation menu, inventory, 9-slot hotbar, crafting, health/hunger, death/respawn, and Hardcore lifecycle.
-3. World identity: distinct Overworld, Hell, Skyreach, and Deepwild foundations, then more original dimensions, biomes, structures, water, and environmental effects.
+3. World identity: distinct Overworld, Hell, Skyreach, and Deepwild foundations, then more original dimensions, structures, water, and environmental effects. The Overworld now has five seeded biome regions: Plains, Forest, Highlands, Dunes, and Frostlands.
 4. Living world: original creatures, AI, drops, day/night cycle, weather, and sound.
 5. Polish: texture atlas, optimized meshing, settings, accessibility, mobile/PC input profiles.
 6. Release: verified Android APK and Windows build artifacts, performance profiles, and save compatibility.
