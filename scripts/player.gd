@@ -36,6 +36,7 @@ var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,22,23,24,34,35
 var inventory_counts: Array[int] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0]
 var armor_equipped := false
 var swimming := false
+var interaction_message := ""
 var selected_slot := 0
 var hunger_clock := 0.0
 var damage_clock := 0.0
@@ -117,6 +118,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			gameplay_manager.plant_target(_get_target_block())
 		elif event.keycode == KEY_U:
 			toggle_armor()
+		elif event.keycode == KEY_V and gameplay_manager != null:
+			interaction_message = gameplay_manager.trade_with_villager()
 
 func _apply_look(relative: Vector2) -> void:
 	yaw -= relative.x * look_sensitivity
@@ -345,6 +348,9 @@ func set_touch_action(action: String, pressed: bool) -> void:
 			if pressed and gameplay_manager != null: gameplay_manager.plant_target(_get_target_block())
 		"armor":
 			if pressed: toggle_armor()
+		"talk":
+			if pressed and gameplay_manager != null:
+				interaction_message = gameplay_manager.trade_with_villager()
 
 func set_game_mode(value: String) -> void:
 	game_mode = value
