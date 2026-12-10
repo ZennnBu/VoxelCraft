@@ -21,6 +21,9 @@ var world_started := false
 var selected_dimension := "Overworld"
 var menu_layer: CanvasLayer
 var active_environment: Environment
+var multiplayer_chat_layer: CanvasLayer
+var multiplayer_chat_log: RichTextLabel
+var multiplayer_chat_input: LineEdit
 
 func _ready() -> void:
 	mod_manager = ModManagerScript.new()
@@ -33,6 +36,7 @@ func _ready() -> void:
 	network_manager.name = "NetworkManager"
 	add_child(network_manager)
 	network_manager.status_changed.connect(_update_hud)
+	network_manager.chat_received.connect(_on_multiplayer_chat_received)
 	_setup_environment()
 	_create_world_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -246,6 +250,10 @@ func _show_multiplayer_dialog() -> void:
 	dialog.dialog_text = "Host a LAN/online session or join a friend's server. Default port: 24567. For internet play, the host may need router port forwarding or a VPN/LAN tunnel."
 	add_child(dialog)
 	var panel := VBoxContainer.new()
+	var name_input := LineEdit.new()
+	name_input.placeholder_text = "Your player name (max 16 characters)"
+	name_input.text = network_manager.display_name
+	panel.add_child(name_input)
 	var address := LineEdit.new()
 	address.placeholder_text = "Server IP / hostname"
 	address.text = "127.0.0.1"
@@ -259,6 +267,7 @@ func _show_multiplayer_dialog() -> void:
 	var host_button := Button.new()
 	host_button.text = "HOST GAME"
 	host_button.pressed.connect(func():
+		network_manager.set_display_name(name_input.text)
 		var result: Error = network_manager.host_game(int(port_input.value))
 		_update_hud("Hosting failed" if result != OK else "Multiplayer host started • Port %d" % int(port_input.value))
 		dialog.queue_free()
@@ -267,6 +276,7 @@ func _show_multiplayer_dialog() -> void:
 	var join_button := Button.new()
 	join_button.text = "JOIN GAME"
 	join_button.pressed.connect(func():
+		network_manager.set_display_name(name_input.text)
 		var result: Error = network_manager.join_game(address.text, int(port_input.value))
 		_update_hud("Could not start connection" if result != OK else "Connecting to %s..." % address.text)
 		dialog.queue_free()
@@ -333,11 +343,54 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 	world_started = true
 	menu_layer.queue_free()
 	_update_hud("Dimension: %s • F1 Survival • F2 Creative • F3 Hardcore • F5 camera • F6 save • E inventory • C craft" % selected_dimension)
+	_create_multiplayer_chat()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _create_multiplayer_chat() -> void:
+	if multiplayer_chat_layer != null:
+		return
+	multiplayer_chat_layer = CanvasLayer.new()
+	multiplayer_chat_layer.layer = 8
+	add_child(multiplayer_chat_layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(16, 380)
+	panel.custom_minimum_size = Vector2(340, 210)
+	multiplayer_chat_layer.add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	var heading := Label.new()
+	heading.text = "MULTIPLAYER CHAT"
+	box.add_child(heading)
+	multiplayer_chat_log = RichTextLabel.new()
+	multiplayer_chat_log.custom_minimum_size = Vector2(320, 145)
+	multiplayer_chat_log.scroll_following = true
+	multiplayer_chat_log.bbcode_enabled = false
+	box.add_child(multiplayer_chat_log)
+	multiplayer_chat_input = LineEdit.new()
+	multiplayer_chat_input.placeholder_text = "Press Enter to chat..."
+	multiplayer_chat_input.text_submitted.connect(_send_multiplayer_chat)
+	box.add_child(multiplayer_chat_input)
+	panel.visible = network_manager.connected
+
+func _send_multiplayer_chat(message: String) -> void:
+	if network_manager != null:
+		network_manager.send_chat(message)
+	if multiplayer_chat_input != null:
+		multiplayer_chat_input.clear()
+		multiplayer_chat_input.release_focus()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _on_multiplayer_chat_received(sender_name: String, message: String) -> void:
+	if multiplayer_chat_log == null:
+		return
+	multiplayer_chat_log.append_text("[%s] %s\n" % [sender_name, message])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not world_started:
 		return
+	if multiplayer_chat_layer != null:
+		var chat_panel := multiplayer_chat_layer.get_child(0) as PanelContainer
+		chat_panel.visible = network_manager.connected
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 	if event.is_action_pressed("save_world"):
