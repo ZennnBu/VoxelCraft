@@ -42,3 +42,8 @@ Use Godot `.gdshader` files, not Minecraft OptiFine/Iris shader formats. The gam
 The main menu includes a Multiplayer dialog with Host Game, Join Game, and Disconnect. It uses Godot ENet networking on UDP port `24567` by default and allows up to 8 players including the host. Remote player avatars, basic transform updates, display names, host world seed/dimension metadata, block edit replication, a simple in-world chat relay, and periodic health/hunger/Resonance/inventory-stat snapshots are implemented as an initial prototype.
 
 For same-Wi-Fi testing, use the host device's local network IP. Internet connections may require UDP port forwarding on the host router or a trusted VPN/LAN tunnel. Do not expose a device to the internet unless you understand its firewall settings. This is not yet production-ready: authentication, server browser/relay, robust anti-cheat and authoritative inventory validation, chunk streaming, full entity synchronization, server persistence, reconnect handling, and latency interpolation/prediction remain pending. Inventory snapshots are telemetry only; clients are not yet protected against modified inventory values. Multiplayer has not been build-tested yet.
+
+
+### Late-join world edits
+
+The host now sends the current edited-block list to a joining peer in reliable batches of up to 80 rows. The client applies the completed snapshot after its world/player is available. This is a prototype catch-up mechanism, not full chunk streaming or a persistent dedicated-server save system.
