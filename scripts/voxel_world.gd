@@ -21,6 +21,7 @@ var dimension_id := "Overworld"
 var world_name := "My Voxel World"
 var noise := FastNoiseLite.new()
 var resonance_noise := FastNoiseLite.new()
+var biome_noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var edits: Dictionary = {}
 var player
@@ -61,6 +62,9 @@ func _configure_noise() -> void:
 	resonance_noise.seed = world_seed + 9173
 	resonance_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	resonance_noise.frequency = 0.075
+	biome_noise.seed = world_seed + 27183
+	biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	biome_noise.frequency = 0.006
 
 func set_seed(value: int) -> void:
 	world_seed = value
@@ -101,12 +105,34 @@ func get_spawn_position() -> Vector3:
 		return Vector3(8, 36, 8)
 	return Vector3(8, _terrain_height(8, 8) + 4, 8)
 
+func _biome_at(x: int, z: int) -> String:
+	var climate := biome_noise.get_noise_2d(x, z)
+	if climate < -0.48:
+		return "Frostlands"
+	if climate < -0.18:
+		return "Dunes"
+	if climate > 0.48:
+		return "Highlands"
+	if climate > 0.12:
+		return "Forest"
+	return "Plains"
+
 func _terrain_height(x: int, z: int) -> int:
 	var broad := noise.get_noise_2d(x, z)
 	var detail := noise.get_noise_2d(x * 2.7 + 91.0, z * 2.7 - 37.0)
 	if dimension_id == "Hell":
 		var ridges := resonance_noise.get_noise_2d(x * 0.65, z * 0.65)
 		return clampi(15 + int(broad * 7.0 + detail * 2.0 + ridges * 5.0), 6, 30)
+	if dimension_id == "Overworld":
+		match _biome_at(x, z):
+			"Highlands":
+				return clampi(21 + int(broad * 15.0 + detail * 4.0), 10, 43)
+			"Dunes":
+				return clampi(13 + int(broad * 5.0 + detail * 2.0), 7, 23)
+			"Frostlands":
+				return clampi(18 + int(broad * 9.0 + detail * 3.0), 8, 36)
+			"Forest":
+				return clampi(17 + int(broad * 10.0 + detail * 4.0), 7, 38)
 	return clampi(17 + int(broad * 11.0 + detail * 3.0), 7, 39)
 
 func _base_block(pos: Vector3i) -> int:
@@ -141,7 +167,19 @@ func _base_block(pos: Vector3i) -> int:
 			return 10
 		return 3
 	if pos.y == height:
-		return 4 if height <= 10 else 1
+		if height <= 10:
+			return 4
+		match _biome_at(pos.x, pos.z):
+			"Dunes":
+				return 4
+			"Frostlands":
+				return 15
+			"Highlands":
+				return 17
+			"Forest":
+				return 16
+			_:
+				return 1
 	if pos.y < height - 5 and resonance_noise.get_noise_3d(pos.x, pos.y, pos.z) > 0.78:
 		return 7
 	if pos.y >= height - 3:
@@ -312,6 +350,9 @@ func _block_color(block_id: int) -> Color:
 		12: return Color(0.56, 0.72, 0.92)
 		13: return Color(0.82, 0.88, 0.94)
 		14: return Color(0.16, 0.22, 0.28)
+		15: return Color(0.82, 0.91, 0.98)
+		16: return Color(0.24, 0.43, 0.22)
+		17: return Color(0.55, 0.57, 0.61)
 		_: return Color.WHITE
 
 func refresh_rendering() -> void:
