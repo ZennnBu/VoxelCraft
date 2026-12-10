@@ -8,6 +8,7 @@ var hotbar_label: Label
 var inventory_label: Label
 var inventory_panel: PanelContainer
 var inventory_contents: VBoxContainer
+var inventory_signature := ""
 var crosshair: Label
 var player
 var mobile_root: Control
@@ -114,8 +115,13 @@ func _process(_delta: float) -> void:
 	inventory_label.text = inventory_text + "\nC: 2 Stone -> 4 Planks | 2 Planks -> 1 Food | F: Eat"
 	inventory_label.visible = false
 	if inventory_panel != null:
-		inventory_panel.visible = player.inventory_open or player.crafting_open
-		_refresh_inventory_panel()
+		var panel_open := player.inventory_open or player.crafting_open
+		inventory_panel.visible = panel_open
+		if panel_open:
+			var signature := str(player.inventory_open, "|", player.crafting_open, "|", player.inventory_counts, "|", player.inventory_ids)
+			if signature != inventory_signature:
+				inventory_signature = signature
+				_refresh_inventory_panel()
 	if death_panel != null and player.dead and player.game_mode == "Hardcore":
 		death_panel.visible = true
 
@@ -152,9 +158,9 @@ func _refresh_inventory_panel() -> void:
 	if player.crafting_open:
 		var separator := HSeparator.new()
 		inventory_contents.add_child(separator)
-		_add_recipe_button("Stone Tool  •  3 Stone + 1 Plank", "stone_tool")
-		_add_recipe_button("Resonance Lamp  •  2 Shards + 2 Planks", "resonance_lamp")
-		_add_recipe_button("Travel Rations  •  2 Food + 1 Wood", "travel_rations")
+		_add_recipe_button("Stone Tool  •  3× Item 3 + 1× Item 8", "stone_tool")
+		_add_recipe_button("Resonance Lamp  •  2× Item 7 + 2× Item 8", "resonance_lamp")
+		_add_recipe_button("Travel Rations  •  2× Item 9 + 1× Item 4", "travel_rations")
 	var close_button := Button.new()
 	close_button.text = "CLOSE"
 	close_button.pressed.connect(func():
