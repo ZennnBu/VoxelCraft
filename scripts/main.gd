@@ -180,6 +180,14 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 			player.global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
 	player.voxel_world = world
 	player.set_game_mode(game_mode)
+	if load_existing:
+		player.health = float(saved.get("player_health", 20.0))
+		player.hunger = float(saved.get("player_hunger", 20.0))
+		player.resonance_shards = int(saved.get("resonance_shards", 0))
+		var saved_counts: Array = saved.get("inventory_counts", [])
+		for i in range(mini(saved_counts.size(), player.inventory_counts.size())):
+			player.inventory_counts[i] = int(saved_counts[i])
+		player.select_hotbar_slot(int(saved.get("selected_slot", 0)))
 	player.dead = hardcore_locked
 	world.player = player
 	hud = HudScript.new()
