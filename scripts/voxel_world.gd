@@ -25,6 +25,7 @@ var resonance_noise := FastNoiseLite.new()
 var biome_noise := FastNoiseLite.new()
 var cave_noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
+var pending_chunks: Array[Vector3i] = []
 var edits: Dictionary = {}
 var player
 var last_center := Vector2i(999999, 999999)
@@ -80,6 +81,7 @@ func _is_inside_world(x: int, z: int) -> bool:
 	return absi(x) <= WORLD_BORDER_BLOCKS and absi(z) <= WORLD_BORDER_BLOCKS
 
 func _process(_delta: float) -> void:
+	_process_chunk_queue()
 	if player == null:
 		return
 	var bounded_position: Vector3 = player.global_position
@@ -100,17 +102,26 @@ func _process(_delta: float) -> void:
 
 func _refresh_chunks(center: Vector2i) -> void:
 	var wanted: Dictionary = {}
+	pending_chunks.clear()
 	for x in range(center.x - view_distance, center.x + view_distance + 1):
 		for z in range(center.y - view_distance, center.y + view_distance + 1):
 			for y in range(3):
 				var key := Vector3i(x, y, z)
 				wanted[key] = true
 				if not chunks.has(key):
-					_build_chunk(key)
+					pending_chunks.append(key)
 	for key in chunks.keys():
 		if not wanted.has(key):
 			chunks[key].queue_free()
 			chunks.erase(key)
+
+
+func _process_chunk_queue() -> void:
+	if pending_chunks.is_empty():
+		return
+	var key: Vector3i = pending_chunks.pop_front()
+	if not chunks.has(key):
+		_build_chunk(key)
 
 
 func set_performance_preset(preset: int) -> void:
@@ -123,6 +134,7 @@ func set_performance_preset(preset: int) -> void:
 
 func set_dimension(value: String) -> void:
 	dimension_id = value
+	pending_chunks.clear()
 	for chunk in chunks.values():
 		chunk.queue_free()
 	chunks.clear()
