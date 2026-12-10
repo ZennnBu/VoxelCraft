@@ -9,10 +9,14 @@ var creatures: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 var spawn_clock := 0.0
 var attack_cooldown := 0.0
+var crop_clock := 0.0
+var crop_timers: Dictionary = {}
 var recipes := {
 	"stone_tool": {"cost": {3: 3, 8: 1}, "output": 22, "amount": 1},
 	"resonance_lamp": {"cost": {7: 2, 8: 2}, "output": 23, "amount": 1},
-	"travel_rations": {"cost": {9: 2, 4: 1}, "output": 24, "amount": 3}
+	"travel_rations": {"cost": {9: 2, 4: 1}, "output": 24, "amount": 3},
+	"seed_bundle": {"cost": {9: 1, 8: 1}, "output": 34, "amount": 4},
+	"field_armor": {"cost": {3: 5, 8: 3}, "output": 35, "amount": 1}
 }
 
 func configure(target_world, target_player, _mode: String) -> void:
@@ -26,6 +30,10 @@ func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player) or player.dead:
 		return
 	spawn_clock += delta
+	crop_clock += delta
+	if crop_clock >= 12.0:
+		crop_clock = 0.0
+		_grow_crops()
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if spawn_clock >= 18.0 and creatures.size() < MAX_CREATURES:
 		spawn_clock = 0.0
@@ -124,5 +132,50 @@ func craft_recipe(player_ref, recipe_id: String) -> bool:
 	player_ref.add_item(int(recipe["output"]), int(recipe["amount"]))
 	return true
 
+
+func till_target(pos: Vector3i) -> bool:
+	if world == null or world.get_block(pos) not in [1, 16]:
+		return false
+	world.set_block(pos, 40)
+	return true
+
+func plant_target(pos: Vector3i) -> bool:
+	if world == null or not player.has_item(34, 1):
+		return false
+	var soil := pos
+	if world.get_block(soil) != 40:
+		soil.y -= 1
+	if world.get_block(soil) != 40 or world.get_block(soil + Vector3i.UP) != 0:
+		return false
+	if not player.remove_item(34, 1):
+		return false
+	var crop_pos := soil + Vector3i.UP
+	world.set_block(crop_pos, 41)
+	crop_timers[crop_pos] = 0.0
+	return true
+
+func _grow_crops() -> void:
+	if world == null:
+		return
+	for pos in crop_timers.keys():
+		var stage := int(world.get_block(pos))
+		if stage < 41 or stage >= 43:
+			crop_timers.erase(pos)
+			continue
+		var timer := float(crop_timers[pos]) + 1.0
+		if timer >= 3.0:
+			world.set_block(pos, stage + 1)
+			timer = 0.0
+		crop_timers[pos] = timer
+
+func harvest_target(pos: Vector3i) -> bool:
+	if world == null or world.get_block(pos) != 43:
+		return false
+	world.set_block(pos, 0)
+	player.add_item(9, 2)
+	player.add_item(34, 1)
+	crop_timers.erase(pos)
+	return true
+
 func get_recipe_list() -> Array[String]:
-	return ["stone_tool", "resonance_lamp", "travel_rations"]
+	return ["stone_tool", "resonance_lamp", "travel_rations", "seed_bundle", "field_armor"]
