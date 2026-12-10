@@ -23,7 +23,7 @@ var noise := FastNoiseLite.new()
 var resonance_noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var edits: Dictionary = {}
-var player: Node3D
+var player
 var last_center := Vector2i(999999, 999999)
 var block_material := StandardMaterial3D.new()
 
