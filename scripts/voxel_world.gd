@@ -25,14 +25,32 @@ var chunks: Dictionary = {}
 var edits: Dictionary = {}
 var player
 var last_center := Vector2i(999999, 999999)
-var block_material := StandardMaterial3D.new()
+var block_material: Material
+var resource_pack_manager
+var shader_pack_manager
 
 func _ready() -> void:
 	_configure_noise()
-	block_material.vertex_color_use_as_albedo = true
-	block_material.roughness = 0.92
-	block_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	block_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_configure_block_material()
+
+
+func set_extension_managers(resource_manager, shader_manager) -> void:
+	resource_pack_manager = resource_manager
+	shader_pack_manager = shader_manager
+	_configure_block_material()
+
+func _configure_block_material() -> void:
+	if shader_pack_manager != null:
+		var shader_material = shader_pack_manager.create_material()
+		if shader_material != null:
+			block_material = shader_material
+			return
+	var standard := StandardMaterial3D.new()
+	standard.vertex_color_use_as_albedo = true
+	standard.roughness = 0.92
+	standard.cull_mode = BaseMaterial3D.CULL_DISABLED
+	standard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	block_material = standard
 
 func _configure_noise() -> void:
 	noise.seed = world_seed
@@ -266,6 +284,10 @@ func load_world() -> Dictionary:
 	return parsed
 
 func _block_color(block_id: int) -> Color:
+	if resource_pack_manager != null:
+		var override_color: Color = resource_pack_manager.get_block_color_override(block_id)
+		if override_color.a > 0.0:
+			return override_color
 	match block_id:
 		1: return Color(0.28, 0.58, 0.20)
 		2: return Color(0.42, 0.27, 0.16)
