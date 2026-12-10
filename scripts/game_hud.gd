@@ -213,6 +213,9 @@ func _create_mobile_controls(root: Control) -> void:
 	_add_action_button(mobile_root, "BAG", Vector2(-280, -275), "inventory")
 	_add_action_button(mobile_root, "EAT", Vector2(-370, -190), "eat")
 	_add_action_button(mobile_root, "NEXT", Vector2(-370, -110), "hotbar_next")
+	_add_action_button(mobile_root, "TILL", Vector2(-450, -275), "till")
+	_add_action_button(mobile_root, "PLANT", Vector2(-450, -190), "plant")
+	_add_action_button(mobile_root, "ARMOR", Vector2(-450, -110), "armor")
 
 func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String) -> void:
 	var button := Button.new()
