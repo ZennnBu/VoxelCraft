@@ -287,6 +287,8 @@ func _interact_block(place: bool) -> void:
 			if game_mode != "Creative":
 				remove_item(selected_block, 1)
 	else:
+		if gameplay_manager != null and gameplay_manager.harvest_target(target):
+			return
 		var mined_id := voxel_world.get_block(target)
 		if mined_id > 0:
 			if mined_id == 7:
