@@ -311,8 +311,12 @@ func _show_account_dialog() -> void:
 	var cloud_upload_button := Button.new()
 	cloud_upload_button.text = "UPLOAD CURRENT WORLD TO CLOUD"
 	cloud_upload_button.pressed.connect(func():
-		if world != null and player != null:
-			_save_world()
+		if world == null or player == null or not world_started:
+			account_status_label.text = "Pehle world open karo, phir cloud par upload karo."
+			return
+		if not _save_world():
+			account_status_label.text = "Local save fail hua. Cloud upload cancel kar diya."
+			return
 		supabase_auth.upload_cloud_save()
 	)
 	box.add_child(cloud_upload_button)
@@ -321,7 +325,7 @@ func _show_account_dialog() -> void:
 	cloud_download_button.pressed.connect(func(): supabase_auth.download_cloud_save())
 	box.add_child(cloud_download_button)
 	var note := Label.new()
-	note.text = "Email/password + remembered login are supported. Cloud saves need the one-time SQL setup in supabase/migrations/001_player_saves.sql. Google/Facebook OAuth is still pending. Downloaded saves load from the main menu."
+	note.text = "Email/password + remembered login are supported. Cloud save database setup is complete. Downloading a cloud save replaces the local default world save; load it from the main menu. Google/Facebook login is skipped for now."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
 	window.popup_centered()
@@ -509,11 +513,15 @@ func _set_mode(value: String) -> void:
 	player.set_game_mode(value)
 	_update_hud("Mode: " + value + " • F6 save • F5 camera")
 
-func _save_world() -> void:
+func _save_world() -> bool:
+	if world == null or player == null:
+		_update_hud("Save failed • No active world")
+		return false
 	if world.save_world(player.global_position, game_mode, hardcore_locked):
 		_update_hud("World saved • Mode: " + game_mode)
-	else:
-		_update_hud("Save failed • Check device storage")
+		return true
+	_update_hud("Save failed • Check device storage")
+	return false
 
 func _update_hud(message: String) -> void:
 	if hud != null:
