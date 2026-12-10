@@ -10,8 +10,8 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Survival, Creative, and Hardcore foundations; basic inventory, hotbar, crafting, health and hunger.
 - World creation menu with world name, seed, mode, and starting dimension.
 - Overworld biomes: Plains, Forest, Highlands, Dunes, and Frostlands, each with distinct terrain height profiles and surface block palettes; Hell, Skyreach, and Deepwild dimension terrain foundations.
-- Seeded Overworld cave pockets, static shallow-water blocks below the sea line, trees with chunk-edge-aware placement, and rare stone waymarkers. Water flow/swimming and furnished settlements are not implemented yet.
-- Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and a starter recipe data API.
+- Seeded Overworld cave pockets, static shallow-water blocks below the sea line, trees with chunk-edge-aware placement, and rare stone waymarkers. Water is static (no fluid flow), but the player can now swim with slower horizontal movement and buoyancy while submerged.
+- Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and wandering Wayfarer villagers. Villagers are local ambient NPC prototypes without dialogue or trading yet.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
 - Settings window with saved Performance/Balanced/Visual Range presets, adaptive chunk view distance (1/2/3 chunks), 45/60/90 FPS caps, and saved look sensitivity. Mobile-friendly rendering defaults disable 3D MSAA and screen-space AA.
@@ -66,7 +66,7 @@ Only use original or properly licensed assets. Never commit private signing keys
 
 
 ### Recent survival expansion
-- Farming prototype: till grass/forest ground with `T`, craft seed bundles, plant with `P`, wait for crop stages to grow, then break mature crops to collect food and a seed.
+- Farming prototype: till grass/forest ground with `T`, craft seed bundles, plant with `P`, wait for crop stages to grow, then break mature crops to collect food and a seed. Crops grow faster when adjacent to water.
 - Seed bundle recipe: 1 food + 1 plank -> 4 seeds. Field armor recipe: 5 stone + 3 planks -> 1 armor. Press `U` to equip/unequip field armor; equipped armor reduces incoming damage.
-- Rare deterministic timber cottages can generate in Plains and Forest biomes. Village generation is currently decorative and has no NPCs or interiors.
+- Rare deterministic timber cottages can generate in Plains and Forest biomes, with simple interior table/bed-like decorative blocks. Villagers wander locally near the player; village-specific settlement placement, dialogue and trading remain future work.
 - Mobile HUD includes TILL, PLANT and ARMOR actions.
