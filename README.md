@@ -8,7 +8,8 @@ VoxelCraft is inspired by the voxel sandbox genre, but it is **not an exact Mine
 - Seeded procedural terrain.
 - 16×16×16 chunk layout with visible-face culling.
 - Chunk streaming around the player.
-- Grass, dirt, stone and sand block colors.
+- Grass, dirt, stone, sand, wood, leaves and rare cyan Resonance crystal deposits.
+- Resonance Shard discovery counter when mining crystal deposits.
 - First-person and third-person camera toggle (F5).
 - WASD movement, Space jump, Shift sprint.
 - Mouse look, left-click break, right-click place.
