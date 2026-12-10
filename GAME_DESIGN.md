@@ -34,8 +34,8 @@ A separate high-stakes world with one life. When the player dies, that world bec
 1. Core foundation: procedural chunks, movement, camera, block interaction, save/load.
 2. Playable loop: world creation menu, inventory, 9-slot hotbar, crafting, health/hunger, death/respawn, and Hardcore lifecycle.
 3. World identity: distinct Overworld, Hell, Skyreach, and Deepwild foundations, then more original dimensions, structures, water, and environmental effects. The Overworld now has five seeded biome regions: Plains, Forest, Highlands, Dunes, and Frostlands.
-4. Living world: original creatures, AI, drops, day/night cycle, weather, and sound.
-5. Polish: texture atlas, optimized meshing, settings, accessibility, mobile/PC input profiles.
+4. Living world: local Moss Grazer and Ash Stalker prototypes now wander/chase, cause proximity damage, and support a simple player attack/drop loop. Advanced pathfinding, breeding, full drops, day/night cycle, weather, and sound remain planned.
+5. Polish: a basic saved graphics/sensitivity settings panel is present. Texture atlas, optimized meshing, audio controls, accessibility, and mobile/PC input profiles remain planned.
 6. Release: verified Android APK and Windows build artifacts, performance profiles, and save compatibility.
 
 ## Current implementation status
