@@ -2,7 +2,7 @@ extends Node3D
 class_name VoxelWorld
 
 const CHUNK_SIZE := 16
-const VIEW_DISTANCE := 2
+var view_distance := 1
 const WORLD_HEIGHT := 48
 const WORLD_BORDER_BLOCKS := 1_200_000
 const SAVE_DIR := "user://worlds"
@@ -100,7 +100,7 @@ func _process(_delta: float) -> void:
 
 func _refresh_chunks(center: Vector2i) -> void:
 	var wanted: Dictionary = {}
-	for x in range(center.x - VIEW_DISTANCE, center.x + VIEW_DISTANCE + 1):
+	for x in range(center.x - view_distance, center.x + VIEW_DISTANCE + 1):
 		for z in range(center.y - VIEW_DISTANCE, center.y + VIEW_DISTANCE + 1):
 			for y in range(3):
 				var key := Vector3i(x, y, z)
@@ -111,6 +111,15 @@ func _refresh_chunks(center: Vector2i) -> void:
 		if not wanted.has(key):
 			chunks[key].queue_free()
 			chunks.erase(key)
+
+
+func set_performance_preset(preset: int) -> void:
+	var safe_preset := clampi(preset, 0, 2)
+	view_distance = [1, 2, 3][safe_preset]
+	Engine.max_fps = [45, 60, 90][safe_preset]
+	last_center = Vector2i(999999, 999999)
+	if player != null:
+		_refresh_chunks(Vector2i(floori(player.global_position.x / CHUNK_SIZE), floori(player.global_position.z / CHUNK_SIZE)))
 
 func set_dimension(value: String) -> void:
 	dimension_id = value
