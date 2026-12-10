@@ -39,6 +39,7 @@ var hunger_clock := 0.0
 var damage_clock := 0.0
 var previous_y := 30.0
 var inventory_open := false
+var crafting_open := false
 var gameplay_manager
 
 func _ready() -> void:
@@ -102,7 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_E:
 			inventory_open = not inventory_open
 		elif event.keycode == KEY_C:
-			craft_basic()
+			crafting_open = not crafting_open
+			inventory_open = false
 		elif event.keycode == KEY_F:
 			eat_food()
 		elif event.keycode == KEY_G and gameplay_manager != null:
@@ -279,9 +281,13 @@ func set_touch_action(action: String, pressed: bool) -> void:
 		"place": touch_place = pressed
 		"fly_down": touch_fly_down = pressed
 		"craft":
-			if pressed: craft_basic()
+			if pressed:
+				crafting_open = not crafting_open
+				inventory_open = false
 		"inventory":
-			if pressed: inventory_open = not inventory_open
+			if pressed:
+				inventory_open = not inventory_open
+				crafting_open = false
 		"eat":
 			if pressed: eat_food()
 		"hotbar_next":
