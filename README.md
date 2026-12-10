@@ -12,6 +12,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Overworld, Hell, Skyreach, and Deepwild dimension terrain foundations.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON save/load foundation and GitHub Actions Godot validation workflow.
+- Early ENet multiplayer foundation: host/join UI, up to 8 players, remote player avatars, player transform sync, shared world seed/dimension metadata, and synchronized block edits.
 
 ## Mods, resource packs and shaders
 - JSON data-driven mod discovery and namespaced content registries for blocks, items, recipes, creatures, and dimensions.
