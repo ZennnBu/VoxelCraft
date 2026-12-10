@@ -11,7 +11,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - World creation menu with world name, seed, mode, and starting dimension.
 - Overworld, Hell, Skyreach, and Deepwild dimension terrain foundations.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
-- JSON save/load foundation and GitHub Actions Godot validation workflow.
+- JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
 - Early ENet multiplayer foundation: host/join UI, up to 8 players, custom player names, remote avatars, bounded movement-data validation, shared world metadata, synchronized block edits with server-side reach checks and per-player rate limits, batched edit snapshots for late joiners, chat, and periodic player health/hunger/inventory-stat snapshots.
 
 ## Multiplayer prototype
@@ -21,7 +21,7 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Player health, hunger, Resonance count, and inventory snapshots are periodically replicated for multiplayer UI/gameplay expansion.
 - Same-Wi-Fi sessions can use the host device's local IP. Internet play may need UDP port forwarding or a trusted VPN/LAN tunnel.
 - Block edits are checked against the server's latest reported player position (7-block reach) and limited to one request per 80 ms per player. Movement packets are checked for finite, bounded values. These are basic abuse checks, not authoritative movement simulation or production anti-cheat.
-- This remains an early prototype: no authentication, secure dedicated server, server browser/relay, chunk streaming, full inventory authority, entity sync, or production anti-cheat yet. Not build-tested.
+- This remains an early prototype: Supabase account authentication is currently email/password only; Google/Facebook OAuth still needs provider and app callback configuration. Remembered sessions use the app private storage. Cloud world saves require running the supplied SQL migration in the Supabase SQL Editor and enabling Email auth. No secure dedicated server, server browser/relay, chunk streaming, full inventory authority, entity sync, or production anti-cheat yet. Not build-tested.
 
 ## Mods, resource packs and shaders
 - JSON data-driven mod discovery and namespaced content registries for blocks, items, recipes, creatures, and dimensions.
