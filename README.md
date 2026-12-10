@@ -10,15 +10,18 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - Survival, Creative, and Hardcore foundations; basic inventory, hotbar, crafting, health and hunger.
 - World creation menu with world name, seed, mode, and starting dimension.
 - Overworld biomes: Plains, Forest, Highlands, Dunes, and Frostlands, each with distinct terrain height profiles and surface block palettes; Hell, Skyreach, and Deepwild dimension terrain foundations.
+- Seeded Overworld cave pockets, static shallow-water blocks below the sea line, trees with chunk-edge-aware placement, and rare stone waymarkers. Water flow/swimming and furnished settlements are not implemented yet.
+- Local world-life prototype with Moss Grazer and Ash Stalker creatures, wandering/pursuit, proximity damage, a basic attack on G, simple drops, and a starter recipe data API.
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
+- Settings window with saved graphics preset and look sensitivity.
 - Early ENet multiplayer foundation: host/join UI, up to 8 players, custom player names, remote avatars, bounded movement-data validation, shared world metadata, synchronized block edits with server-side reach checks and per-player rate limits, batched edit snapshots for late joiners, chat, and periodic player health/hunger/inventory-stat snapshots.
 
 ## Multiplayer prototype
 - Open Multiplayer from the world menu, set a display name, then host or join using IP/hostname and UDP port `24567`.
 - In-world chat appears when connected; press Enter in the chat input to send a message.
 - When a player joins an already-running host world, the host sends the existing edited blocks in small reliable batches so late joiners can catch up with prior building/mining.
-- Player health, hunger, Resonance count, and inventory snapshots are periodically replicated for multiplayer UI/gameplay expansion.
+- Player health, hunger, Resonance count, and inventory snapshots are periodically replicated for multiplayer UI/gameplay expansion. Creature entities and their combat state are currently local-only.
 - Same-Wi-Fi sessions can use the host device's local IP. Internet play may need UDP port forwarding or a trusted VPN/LAN tunnel.
 - Block edits are checked against the server's latest reported player position (7-block reach) and limited to one request per 80 ms per player. Movement packets are checked for finite, bounded values. These are basic abuse checks, not authoritative movement simulation or production anti-cheat.
 - This remains an early prototype: Supabase account authentication is currently email/password only; Google/Facebook OAuth still needs provider and app callback configuration. Remembered sessions use the app private storage. Cloud world saves require running the supplied SQL migration in the Supabase SQL Editor and enabling Email auth. No secure dedicated server, server browser/relay, chunk streaming, full inventory authority, entity sync, or production anti-cheat yet. Not build-tested.
@@ -52,7 +55,7 @@ See [MODDING_GUIDE.md](MODDING_GUIDE.md) for extension folders, formats, example
 Open this folder in Godot 4.4.1 or newer and run the project.
 
 ## Still in development
-Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, complete recipes and equipment, structures, creature AI, portals, dimension-specific hazards/bosses, production-ready multiplayer (authentication, dedicated servers, chunk/entity synchronization, authoritative inventory, and anti-cheat), advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
+Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, complete crafting-book UI and equipment, furnished villages, advanced creature pathfinding/combat, full farming and crop growth, fluid simulation, portals, dimension-specific hazards/bosses, production-ready multiplayer (authentication, dedicated servers, chunk/entity synchronization, authoritative inventory, and anti-cheat), advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
 
 ## Build
 GitHub Actions imports and validates the Godot project and uploads a source artifact. Platform export pipelines will be completed after export templates and platform configuration are verified.
