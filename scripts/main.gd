@@ -197,6 +197,12 @@ func _create_world_menu() -> void:
 	settings_button.pressed.connect(_show_settings_dialog)
 	box.add_child(settings_button)
 
+func _apply_graphics_preset(index: int) -> void:
+	var preset := clampi(index, 0, 2)
+	Engine.max_fps = [45, 60, 90][preset]
+	if world != null:
+		world.set_performance_preset(preset)
+
 func _show_settings_dialog() -> void:
 	var window := Window.new()
 	window.title = "VOXELCRAFT SETTINGS"
@@ -217,11 +223,13 @@ func _show_settings_dialog() -> void:
 	quality.add_item("Visual quality")
 	var config := ConfigFile.new()
 	config.load("user://voxelcraft_settings.cfg")
-	quality.select(clampi(int(config.get_value("graphics", "quality", 0)), 0, 2))
+	var saved_quality := clampi(int(config.get_value("graphics", "quality", 0)), 0, 2)
+	quality.select(saved_quality)
+	_apply_graphics_preset(saved_quality)
 	quality.item_selected.connect(func(index: int):
 		config.set_value("graphics", "quality", index)
 		config.save("user://voxelcraft_settings.cfg")
-		Engine.max_fps = [45, 60, 90][index]
+		_apply_graphics_preset(index)
 	)
 	box.add_child(quality)
 	var sensitivity_label := Label.new()
@@ -455,6 +463,9 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 		return
 	world = WorldScript.new()
 	world.name = "VoxelWorld"
+	var graphics_config := ConfigFile.new()
+	graphics_config.load("user://voxelcraft_settings.cfg")
+	world.set_performance_preset(int(graphics_config.get_value("graphics", "quality", 0)))
 	world.set_extension_managers(resource_pack_manager, shader_pack_manager)
 	world.network_manager = network_manager
 	add_child(world)
