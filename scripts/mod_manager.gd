@@ -1,8 +1,9 @@
 extends RefCounted
 class_name VoxelModManager
 
-## Data-driven mod loader. Mods are JSON manifests; arbitrary scripts are never executed.
+## Data-driven mod loader. JSON manifests are validated; arbitrary scripts are never executed.
 const MOD_ROOT := "user://mods"
+const BUILTIN_ROOT := "res://mods"
 var loaded_mods: Array[Dictionary] = []
 var registries := {
 	"blocks": {},
@@ -19,19 +20,23 @@ func scan() -> void:
 	for category in registries.keys():
 		registries[category].clear()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MOD_ROOT))
-	var directory := DirAccess.open(MOD_ROOT)
+	_scan_root(BUILTIN_ROOT)
+	_scan_root(MOD_ROOT)
+
+func _scan_root(root: String) -> void:
+	var directory := DirAccess.open(root)
 	if directory == null:
 		return
 	directory.list_dir_begin()
 	var folder := directory.get_next()
 	while not folder.is_empty():
 		if directory.current_is_dir() and not folder.begins_with("."):
-			_load_mod(folder)
+			_load_mod(root, folder)
 		folder = directory.get_next()
 	directory.list_dir_end()
 
-func _load_mod(folder: String) -> void:
-	var manifest_path := "%s/%s/mod.json" % [MOD_ROOT, folder]
+func _load_mod(root: String, folder: String) -> void:
+	var manifest_path := root.path_join(folder).path_join("mod.json")
 	if not FileAccess.file_exists(manifest_path):
 		return
 	var file := FileAccess.open(manifest_path, FileAccess.READ)
@@ -45,8 +50,8 @@ func _load_mod(folder: String) -> void:
 		return
 	var manifest: Dictionary = parsed
 	var mod_id := str(manifest.get("id", "")).strip_edges()
-	if mod_id.is_empty() or mod_id.contains("/") or mod_id.contains(".."):
-		errors.append("Invalid mod id in: " + folder)
+	if mod_id.is_empty() or mod_id.contains("/") or mod_id.contains("..") or _has_mod(mod_id):
+		errors.append("Invalid or duplicate mod id in: " + folder)
 		return
 	if not bool(manifest.get("enabled", true)):
 		return
@@ -73,6 +78,12 @@ func _load_mod(folder: String) -> void:
 		"version": str(manifest.get("version", "1.0.0")),
 		"description": str(manifest.get("description", ""))
 	})
+
+func _has_mod(mod_id: String) -> bool:
+	for mod in loaded_mods:
+		if str(mod.get("id", "")) == mod_id:
+			return true
+	return false
 
 func get_content(category: String, content_id: String) -> Dictionary:
 	if not registries.has(category):
