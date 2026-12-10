@@ -183,6 +183,7 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 		return
 	world = WorldScript.new()
 	world.name = "VoxelWorld"
+	world.set_extension_managers(resource_pack_manager, shader_pack_manager)
 	add_child(world)
 	var saved: Dictionary = {}
 	if load_existing:
