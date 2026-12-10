@@ -15,6 +15,8 @@ VoxelCraft is inspired by the voxel sandbox genre, but is not an exact Minecraft
 - First-/third-person camera, keyboard/mouse controls, and basic mobile touch controls.
 - JSON local save/load foundation, Supabase email authentication with remembered sessions, and an optional cloud world-save flow (requires the SQL migration in `supabase/migrations/001_player_saves.sql`).
 - Settings window with saved Performance/Balanced/Visual Range presets, adaptive chunk view distance (1/2/3 chunks), 45/60/90 FPS caps, and saved look sensitivity. Mobile-friendly rendering defaults disable 3D MSAA and screen-space AA.
+- Separate in-game inventory and crafting panels, with buttons for the three starter recipes; keyboard E/C and mobile BAG/CRAFT controls open the respective panels.
+- World atmosphere cycle with changing daylight, night lighting, dimension-specific sky palettes, and periodic Clear/Cloudy/Misty weather tint and brightness changes. Weather is currently visual only; rain/snow particles and weather gameplay effects are not included.
 - Early ENet multiplayer foundation: host/join UI, up to 8 players, custom player names, remote avatars, bounded movement-data validation, shared world metadata, synchronized block edits with server-side reach checks and per-player rate limits, batched edit snapshots for late joiners, chat, and periodic player health/hunger/inventory-stat snapshots.
 
 ## Multiplayer prototype
@@ -55,7 +57,7 @@ See [MODDING_GUIDE.md](MODDING_GUIDE.md) for extension folders, formats, example
 Open this folder in Godot 4.4.1 or newer and run the project.
 
 ## Still in development
-Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, complete crafting-book UI and equipment, furnished villages, advanced creature pathfinding/combat, full farming and crop growth, fluid simulation, portals, dimension-specific hazards/bosses, production-ready multiplayer (authentication, dedicated servers, chunk/entity synchronization, authoritative inventory, and anti-cheat), advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
+Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, equipment and armor progression, furnished villages, advanced creature pathfinding/combat, full farming and crop growth, fluid simulation, portals, dimension-specific hazards/bosses, production-ready multiplayer (authentication, dedicated servers, chunk/entity synchronization, authoritative inventory, and anti-cheat), advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
 
 ## Build
 GitHub Actions imports and validates the Godot project and uploads a source artifact. Platform export pipelines will be completed after export templates and platform configuration are verified.
