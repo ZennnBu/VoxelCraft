@@ -297,6 +297,20 @@ func select_hotbar_slot(slot: int) -> void:
 	selected_block = inventory_ids[selected_slot]
 	stats_changed.emit()
 
+func swap_inventory_slots(first: int, second: int) -> void:
+	if first < 0 or first >= inventory_ids.size() or second < 0 or second >= inventory_ids.size():
+		return
+	if first == second:
+		return
+	var item_id := inventory_ids[first]
+	inventory_ids[first] = inventory_ids[second]
+	inventory_ids[second] = item_id
+	var item_count := inventory_counts[first]
+	inventory_counts[first] = inventory_counts[second]
+	inventory_counts[second] = item_count
+	selected_block = inventory_ids[selected_slot]
+	stats_changed.emit()
+
 func _interact_block(place: bool) -> void:
 	if voxel_world == null or dead:
 		return
