@@ -1,7 +1,7 @@
 extends RefCounted
 class_name VoxelResourcePackManager
 
-## Discovers built-in and user resource packs. Asset binding is handled by the renderer integration.
+## Discovers built-in and user packs, stores load order, and exposes block color overrides.
 const PACK_ROOT := "user://resource_packs"
 const BUILTIN_ROOT := "res://resource_packs"
 const SETTINGS_PATH := "user://resource_pack_settings.cfg"
@@ -16,6 +16,9 @@ func scan() -> void:
 	_scan_root(BUILTIN_ROOT)
 	_scan_root(PACK_ROOT)
 	_load_settings()
+	if active_pack_ids.is_empty() and _has_pack("voxelcraft_default"):
+		active_pack_ids.append("voxelcraft_default")
+		_save_settings()
 
 func _scan_root(root: String) -> void:
 	var directory := DirAccess.open(root)
@@ -53,7 +56,8 @@ func _load_pack(root: String, folder: String) -> void:
 		"name": str(manifest.get("name", pack_id)),
 		"version": str(manifest.get("version", "1.0.0")),
 		"description": str(manifest.get("description", "")),
-		"root": pack_root
+		"root": pack_root,
+		"block_colors": manifest.get("block_colors", {})
 	})
 
 func _has_pack(pack_id: String) -> bool:
@@ -71,6 +75,11 @@ func _load_settings() -> void:
 			for item in value:
 				active_pack_ids.append(str(item))
 
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("packs", "active", active_pack_ids)
+	config.save(SETTINGS_PATH)
+
 func set_enabled(pack_id: String, enabled: bool) -> void:
 	if not _has_pack(pack_id):
 		return
@@ -78,9 +87,17 @@ func set_enabled(pack_id: String, enabled: bool) -> void:
 		active_pack_ids.append(pack_id)
 	elif not enabled:
 		active_pack_ids.erase(pack_id)
-	var config := ConfigFile.new()
-	config.set_value("packs", "active", active_pack_ids)
-	config.save(SETTINGS_PATH)
+	_save_settings()
+
+func get_block_color_override(block_id: int) -> Color:
+	for pack_id in active_pack_ids:
+		for pack in packs:
+			if str(pack.get("id", "")) != pack_id:
+				continue
+			var colors: Variant = pack.get("block_colors", {})
+			if typeof(colors) == TYPE_DICTIONARY and colors.has(str(block_id)):
+				return Color.from_string(str(colors[str(block_id)]), Color.TRANSPARENT)
+	return Color.TRANSPARENT
 
 func get_pack_list() -> Array[Dictionary]:
 	return packs.duplicate(true)
