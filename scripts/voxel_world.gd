@@ -17,6 +17,7 @@ const FACE_DATA := [
 ]
 
 var world_seed := 481516
+var dimension_id := "Overworld"
 var noise := FastNoiseLite.new()
 var resonance_noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
@@ -68,9 +69,19 @@ func _refresh_chunks(center: Vector2i) -> void:
 			chunks[key].queue_free()
 			chunks.erase(key)
 
+func set_dimension(value: String) -> void:
+	dimension_id = value
+	for chunk in chunks.values():
+		chunk.queue_free()
+	chunks.clear()
+	last_center = Vector2i(999999, 999999)
+
 func _terrain_height(x: int, z: int) -> int:
 	var broad := noise.get_noise_2d(x, z)
 	var detail := noise.get_noise_2d(x * 2.7 + 91.0, z * 2.7 - 37.0)
+	if dimension_id == "Hell":
+		var ridges := resonance_noise.get_noise_2d(x * 0.65, z * 0.65)
+		return clampi(15 + int(broad * 7.0 + detail * 2.0 + ridges * 5.0), 6, 30)
 	return clampi(17 + int(broad * 11.0 + detail * 3.0), 7, 39)
 
 func _base_block(pos: Vector3i) -> int:
@@ -79,6 +90,14 @@ func _base_block(pos: Vector3i) -> int:
 	var height := _terrain_height(pos.x, pos.z)
 	if pos.y > height:
 		return 0
+	if dimension_id == "Hell":
+		if pos.y == height:
+			return 10
+		if pos.y < height - 5 and resonance_noise.get_noise_3d(pos.x, pos.y, pos.z) > 0.70:
+			return 11
+		if pos.y >= height - 3:
+			return 10
+		return 3
 	if pos.y == height:
 		return 4 if height <= 10 else 1
 	if pos.y < height - 5 and resonance_noise.get_noise_3d(pos.x, pos.y, pos.z) > 0.78:
@@ -224,4 +243,8 @@ func _block_color(block_id: int) -> Color:
 		5: return Color(0.38, 0.24, 0.12)
 		6: return Color(0.18, 0.43, 0.16)
 		7: return Color(0.10, 0.88, 0.92)
+		8: return Color(0.72, 0.48, 0.24)
+		9: return Color(0.18, 0.92, 0.76)
+		10: return Color(0.24, 0.10, 0.12) if dimension_id == "Hell" else Color(0.42, 0.30, 0.24)
+		11: return Color(0.95, 0.20, 0.08) if dimension_id == "Hell" else Color(0.55, 0.55, 0.55)
 		_: return Color.WHITE
