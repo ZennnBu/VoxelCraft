@@ -4,6 +4,7 @@ class_name VoxelWorld
 const CHUNK_SIZE := 16
 const VIEW_DISTANCE := 2
 const WORLD_HEIGHT := 48
+const WORLD_BORDER_BLOCKS := 1_200_000
 const SAVE_DIR := "user://worlds"
 const SAVE_FILE := "user://worlds/default_world.json"
 
@@ -71,9 +72,23 @@ func set_seed(value: int) -> void:
 	_configure_noise()
 	last_center = Vector2i(999999, 999999)
 
+func _is_inside_world(x: int, z: int) -> bool:
+	return absi(x) <= WORLD_BORDER_BLOCKS and absi(z) <= WORLD_BORDER_BLOCKS
+
 func _process(_delta: float) -> void:
 	if player == null:
 		return
+	var bounded_position: Vector3 = player.global_position
+	var clamped_x := clampf(bounded_position.x, -float(WORLD_BORDER_BLOCKS), float(WORLD_BORDER_BLOCKS))
+	var clamped_z := clampf(bounded_position.z, -float(WORLD_BORDER_BLOCKS), float(WORLD_BORDER_BLOCKS))
+	if not is_equal_approx(clamped_x, bounded_position.x) or not is_equal_approx(clamped_z, bounded_position.z):
+		bounded_position.x = clamped_x
+		bounded_position.z = clamped_z
+		player.global_position = bounded_position
+		var player_velocity: Vector3 = player.velocity
+		player_velocity.x = 0.0
+		player_velocity.z = 0.0
+		player.velocity = player_velocity
 	var center := Vector2i(floori(player.global_position.x / CHUNK_SIZE), floori(player.global_position.z / CHUNK_SIZE))
 	if center != last_center:
 		last_center = center
@@ -136,6 +151,8 @@ func _terrain_height(x: int, z: int) -> int:
 	return clampi(17 + int(broad * 11.0 + detail * 3.0), 7, 39)
 
 func _base_block(pos: Vector3i) -> int:
+	if not _is_inside_world(pos.x, pos.z):
+		return 0
 	if pos.y < 0 or pos.y >= WORLD_HEIGHT:
 		return 0
 	var height := _terrain_height(pos.x, pos.z)
@@ -187,12 +204,14 @@ func _base_block(pos: Vector3i) -> int:
 	return 3
 
 func get_block(pos: Vector3i) -> int:
+	if not _is_inside_world(pos.x, pos.z) or pos.y < 0 or pos.y >= WORLD_HEIGHT:
+		return 0
 	if edits.has(pos):
 		return int(edits[pos])
 	return _base_block(pos)
 
 func set_block(pos: Vector3i, block_id: int) -> void:
-	if pos.y < 0 or pos.y >= WORLD_HEIGHT:
+	if not _is_inside_world(pos.x, pos.z) or pos.y < 0 or pos.y >= WORLD_HEIGHT:
 		return
 	if network_manager != null and network_manager.connected:
 		network_manager.request_block_change(pos, block_id)
@@ -200,7 +219,7 @@ func set_block(pos: Vector3i, block_id: int) -> void:
 	apply_network_block(pos, block_id)
 
 func apply_network_block(pos: Vector3i, block_id: int) -> void:
-	if pos.y < 0 or pos.y >= WORLD_HEIGHT:
+	if not _is_inside_world(pos.x, pos.z) or pos.y < 0 or pos.y >= WORLD_HEIGHT:
 		return
 	if block_id == _base_block(pos):
 		edits.erase(pos)
@@ -322,7 +341,8 @@ func load_world() -> Dictionary:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
 		var pos := Vector3i(int(row.get("x", 0)), int(row.get("y", 0)), int(row.get("z", 0)))
-		edits[pos] = int(row.get("id", 0))
+		if _is_inside_world(pos.x, pos.z):
+			edits[pos] = int(row.get("id", 0))
 	world_seed = int(parsed.get("seed", world_seed))
 	world_name = str(parsed.get("world_name", "My Voxel World"))
 	dimension_id = str(parsed.get("dimension", "Overworld"))
@@ -369,7 +389,7 @@ func apply_network_edit_snapshot(rows: Array) -> void:
 			continue
 		var pos := Vector3i(int(row.get("x", 0)), int(row.get("y", -1)), int(row.get("z", 0)))
 		var block_id := int(row.get("id", -1))
-		if pos.y < 0 or pos.y >= WORLD_HEIGHT or block_id < 0 or block_id > 64:
+		if not _is_inside_world(pos.x, pos.z) or pos.y < 0 or pos.y >= WORLD_HEIGHT or block_id < 0 or block_id > 64:
 			continue
 		if block_id == _base_block(pos):
 			edits.erase(pos)
