@@ -44,12 +44,13 @@ See [MODDING_GUIDE.md](MODDING_GUIDE.md) for extension folders, formats, example
 | Release/capture mouse | Esc |
 | Inventory / craft / eat | E / C / F |
 | Select hotbar slot | 1–9 |
+| Multiplayer chat | Enter in chat input |
 
 ## Run
 Open this folder in Godot 4.4.1 or newer and run the project.
 
 ## Still in development
-Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, complete recipes and equipment, expanded biomes and structures, creature AI, portals, dimension-specific hazards/bosses, multiplayer, advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
+Custom texture-atlas and model/sound/UI replacement, executable gameplay hooks for mod-added content, complete recipes and equipment, expanded biomes and structures, creature AI, portals, dimension-specific hazards/bosses, production-ready multiplayer (authentication, dedicated servers, chunk/entity synchronization, authoritative inventory, and anti-cheat), advanced machines, and Android/Windows export presets remain pending. The current pack renderer supports block color overrides, not full texture replacement. Shader packs must target Godot's renderer and may need separate mobile/desktop variants.
 
 ## Build
 GitHub Actions imports and validates the Godot project and uploads a source artifact. Platform export pipelines will be completed after export templates and platform configuration are verified.
