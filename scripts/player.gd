@@ -1,10 +1,16 @@
 extends CharacterBody3D
 class_name VoxelPlayer
 
+signal stats_changed
+signal player_died
+
 const MOVE_SPEED := 6.0
 const SPRINT_SPEED := 9.0
 const JUMP_VELOCITY := 6.5
 const REACH := 6.0
+const HOTBAR_SIZE := 9
+const MAX_HEALTH := 20.0
+const MAX_HUNGER := 20.0
 
 var voxel_world
 var game_mode := "Survival"
@@ -23,8 +29,16 @@ var touch_sprint := false
 var touch_break := false
 var touch_place := false
 var touch_fly_down := false
-var look_touch_id := -1
 var dead := false
+var health := MAX_HEALTH
+var hunger := MAX_HUNGER
+var inventory_ids: Array[int] = [1,2,3,4,5,6,7,8,9]
+var inventory_counts: Array[int] = [32,32,32,16,8,8,0,0,0]
+var selected_slot := 0
+var hunger_clock := 0.0
+var damage_clock := 0.0
+var previous_y := 30.0
+var inventory_open := false
 
 func _ready() -> void:
 	floor_snap_length = 0.25
@@ -52,6 +66,7 @@ func _ready() -> void:
 	body_mat.albedo_color = Color(0.18, 0.36, 0.72)
 	body_mesh.material_override = body_mat
 	add_child(body_mesh)
+	previous_y = global_position.y
 
 func _update_camera() -> void:
 	if camera == null:
@@ -80,6 +95,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact_block(false)
 	if event.is_action_pressed("place_block"):
 		_interact_block(true)
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
+			select_hotbar_slot(event.keycode - KEY_1)
+		elif event.keycode == KEY_E:
+			inventory_open = not inventory_open
+		elif event.keycode == KEY_C:
+			craft_basic()
 
 func _apply_look(relative: Vector2) -> void:
 	yaw -= relative.x * look_sensitivity
@@ -114,6 +136,98 @@ func _physics_process(delta: float) -> void:
 	if touch_place:
 		_interact_block(true)
 		touch_place = false
+	_update_survival(delta)
+
+func _update_survival(delta: float) -> void:
+	if game_mode == "Creative":
+		previous_y = global_position.y
+		return
+	if is_on_floor():
+		var fall_distance := previous_y - global_position.y
+		if fall_distance > 4.0:
+			take_damage((fall_distance - 3.0) * 1.5)
+		previous_y = global_position.y
+	else:
+		previous_y = maxf(previous_y, global_position.y)
+	hunger_clock += delta
+	if hunger_clock >= 18.0:
+		hunger_clock = 0.0
+		hunger = maxi(0, hunger - 1)
+		if hunger == 0:
+			take_damage(1.0)
+		elif hunger >= 17 and health < MAX_HEALTH:
+			health = minf(MAX_HEALTH, health + 1.0)
+		stats_changed.emit()
+
+func take_damage(amount: float) -> void:
+	if dead or game_mode == "Creative":
+		return
+	health = maxf(0.0, health - amount)
+	stats_changed.emit()
+	if health <= 0.0:
+		die()
+
+func die() -> void:
+	if dead:
+		return
+	dead = true
+	velocity = Vector3.ZERO
+	player_died.emit()
+
+func respawn(spawn_position: Vector3) -> void:
+	if game_mode == "Hardcore":
+		return
+	dead = false
+	health = MAX_HEALTH
+	hunger = MAX_HUNGER
+	global_position = spawn_position
+	velocity = Vector3.ZERO
+	previous_y = spawn_position.y
+	stats_changed.emit()
+
+func eat_food() -> bool:
+	if hunger >= MAX_HUNGER:
+		return false
+	var index := inventory_ids.find(9)
+	if index < 0 or inventory_counts[index] <= 0:
+		return false
+	inventory_counts[index] -= 1
+	hunger = minf(MAX_HUNGER, hunger + 6.0)
+	stats_changed.emit()
+	return true
+
+func add_item(block_id: int, amount: int = 1) -> void:
+	var index := inventory_ids.find(block_id)
+	if index < 0:
+		return
+	inventory_counts[index] += amount
+	stats_changed.emit()
+
+func has_item(block_id: int, amount: int) -> bool:
+	var index := inventory_ids.find(block_id)
+	return index >= 0 and inventory_counts[index] >= amount
+
+func remove_item(block_id: int, amount: int) -> bool:
+	if not has_item(block_id, amount):
+		return false
+	var index := inventory_ids.find(block_id)
+	inventory_counts[index] -= amount
+	stats_changed.emit()
+	return true
+
+func craft_basic() -> void:
+	if game_mode == "Creative":
+		add_item(8, 4)
+	elif remove_item(5, 1):
+		add_item(8, 4)
+	elif remove_item(8, 2):
+		add_item(9, 1)
+	stats_changed.emit()
+
+func select_hotbar_slot(slot: int) -> void:
+	selected_slot = clampi(slot, 0, HOTBAR_SIZE - 1)
+	selected_block = inventory_ids[selected_slot]
+	stats_changed.emit()
 
 func _interact_block(place: bool) -> void:
 	if voxel_world == null or dead:
@@ -131,15 +245,23 @@ func _interact_block(place: bool) -> void:
 	var target := Vector3i(floori(point.x + normal.x * offset), floori(point.y + normal.y * offset), floori(point.z + normal.z * offset))
 	if place:
 		var player_block := Vector3i(floori(global_position.x), floori(global_position.y + 0.9), floori(global_position.z))
-		if target != player_block and (game_mode == "Creative" or selected_block > 0):
+		var has_block := game_mode == "Creative" or has_item(selected_block, 1)
+		if target != player_block and has_block:
 			voxel_world.set_block(target, selected_block)
+			if game_mode != "Creative":
+				remove_item(selected_block, 1)
 	else:
-		if voxel_world.get_block(target) == 7:
-			resonance_shards += 1
-		voxel_world.set_block(target, 0)
+		var mined_id := voxel_world.get_block(target)
+		if mined_id > 0:
+			if mined_id == 7:
+				resonance_shards += 1
+			if game_mode != "Creative":
+				add_item(mined_id, 1)
+			voxel_world.set_block(target, 0)
+			stats_changed.emit()
 
 func set_selected_block(block_id: int) -> void:
-	selected_block = clampi(block_id, 1, 6)
+	selected_block = clampi(block_id, 1, 9)
 
 func set_move_input(value: Vector2) -> void:
 	touch_move = value.limit_length(1.0)
@@ -154,3 +276,4 @@ func set_touch_action(action: String, pressed: bool) -> void:
 
 func set_game_mode(value: String) -> void:
 	game_mode = value
+	stats_changed.emit()
