@@ -345,7 +345,7 @@ func _build_chunk(key: Vector3i) -> void:
 	body.add_child(collision)
 	chunks[key] = instance
 
-func save_world(player_position: Vector3, game_mode: String, hardcore_locked: bool, crop_growth: Array = []) -> bool:
+func save_world(player_position: Vector3, game_mode: String, hardcore_locked: bool, crop_growth: Array = [], villager_data: Array = []) -> bool:
 	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
 	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
 		push_error("VoxelCraft: Could not create save directory.")
@@ -367,6 +367,7 @@ func save_world(player_position: Vector3, game_mode: String, hardcore_locked: bo
 		"selected_slot": player.selected_slot if player != null else 0,
 		"resonance_shards": player.resonance_shards if player != null else 0,
 		"crop_growth": crop_growth,
+		"villagers": villager_data,
 		"edits": edit_rows
 	}
 	var file := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
