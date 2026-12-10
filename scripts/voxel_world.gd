@@ -23,7 +23,7 @@ var block_material := StandardMaterial3D.new()
 
 func _ready() -> void:
 	noise.seed = 481516
-	noise.noise_type = FastNoiseLite.TYPE simplex
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	noise.frequency = 0.018
 	block_material.vertex_color_use_as_albedo = true
 	block_material.roughness = 0.92
