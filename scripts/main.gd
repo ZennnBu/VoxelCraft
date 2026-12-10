@@ -8,6 +8,7 @@ const ResourcePackManagerScript = preload("res://scripts/resource_pack_manager.g
 const ShaderPackManagerScript = preload("res://scripts/shader_pack_manager.gd")
 const NetworkManagerScript = preload("res://scripts/network_manager.gd")
 const SupabaseAuthScript = preload("res://scripts/supabase_auth.gd")
+const WorldLifeScript = preload("res://scripts/world_life.gd")
 
 var world
 var player
@@ -17,6 +18,7 @@ var resource_pack_manager
 var shader_pack_manager
 var network_manager
 var supabase_auth
+var world_life
 var account_status_label: Label
 var game_mode := "Survival"
 var hardcore_locked := false
@@ -190,6 +192,58 @@ func _create_world_menu() -> void:
 	multiplayer_button.text = "MULTIPLAYER"
 	multiplayer_button.pressed.connect(_show_multiplayer_dialog)
 	box.add_child(multiplayer_button)
+	var settings_button := Button.new()
+	settings_button.text = "SETTINGS"
+	settings_button.pressed.connect(_show_settings_dialog)
+	box.add_child(settings_button)
+
+func _show_settings_dialog() -> void:
+	var window := Window.new()
+	window.title = "VOXELCRAFT SETTINGS"
+	window.size = Vector2i(420, 330)
+	window.transient = true
+	add_child(window)
+	window.close_requested.connect(window.queue_free)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_theme_constant_override("separation", 12)
+	window.add_child(box)
+	var heading := Label.new()
+	heading.text = "Graphics preset"
+	box.add_child(heading)
+	var quality := OptionButton.new()
+	quality.add_item("Performance — mobile friendly")
+	quality.add_item("Balanced")
+	quality.add_item("Visual quality")
+	var config := ConfigFile.new()
+	config.load("user://voxelcraft_settings.cfg")
+	quality.select(clampi(int(config.get_value("graphics", "quality", 0)), 0, 2))
+	quality.item_selected.connect(func(index: int):
+		config.set_value("graphics", "quality", index)
+		config.save("user://voxelcraft_settings.cfg")
+		Engine.max_fps = [45, 60, 90][index]
+	)
+	box.add_child(quality)
+	var sensitivity_label := Label.new()
+	sensitivity_label.text = "Look sensitivity"
+	box.add_child(sensitivity_label)
+	var sensitivity := HSlider.new()
+	sensitivity.min_value = 0.001
+	sensitivity.max_value = 0.006
+	sensitivity.step = 0.0005
+	sensitivity.value = player.look_sensitivity if player != null else float(config.get_value("controls", "look_sensitivity", 0.0025))
+	sensitivity.value_changed.connect(func(value: float):
+		if player != null:
+			player.look_sensitivity = value
+		config.set_value("controls", "look_sensitivity", value)
+		config.save("user://voxelcraft_settings.cfg")
+	)
+	box.add_child(sensitivity)
+	var note := Label.new()
+	note.text = "Audio controls, key remapping and export profiles need platform testing."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	window.popup_centered()
 
 func _show_extensions_dialog() -> void:
 	var window := Window.new()
@@ -440,12 +494,17 @@ func _start_world(load_existing: bool, seed_value: int, world_name: String) -> v
 		player.select_hotbar_slot(int(saved.get("selected_slot", 0)))
 	player.dead = hardcore_locked
 	world.player = player
+	world_life = WorldLifeScript.new()
+	world_life.name = "WorldLife"
+	add_child(world_life)
+	world_life.configure(world, player, game_mode)
+	player.gameplay_manager = world_life
 	hud = HudScript.new()
 	add_child(hud)
 	hud.set_player(player)
 	world_started = true
 	menu_layer.queue_free()
-	_update_hud("Dimension: %s • F1 Survival • F2 Creative • F3 Hardcore • F5 camera • F6 save • E inventory • C craft" % selected_dimension)
+	_update_hud("Dimension: %s • F1 Survival • F2 Creative • F3 Hardcore • F5 camera • F6 save • E inventory • C craft • G attack" % selected_dimension)
 	_create_multiplayer_chat()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
